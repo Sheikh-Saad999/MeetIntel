@@ -4,7 +4,7 @@ import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, Field, inputCls, useToast, fmtDateTime, NAVY } from "./ui.jsx";
 
 const MODES = ["Face-to-face", "Online", "Hybrid"];
-const EMPTY = { title: "", department_id: "", scheduled_at: "", mode: "Face-to-face", chair: "", notes: "" };
+const EMPTY = { title: "", department_id: "", date: "", time: "10:00", mode: "Face-to-face", chair: "", notes: "" };
 
 export default function Meetings({ goTo }) {
   const { org, isAdmin, me, departments } = useWorkspace();
@@ -14,6 +14,7 @@ export default function Meetings({ goTo }) {
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState(EMPTY);
+  const [problem, setProblem] = useState("");
 
   const load = async () => {
     const { data, error } = await supabase.from("meetings").select("*").eq("org_id", org.id).order("scheduled_at", { ascending: true });
@@ -26,15 +27,17 @@ export default function Meetings({ goTo }) {
 
   const create = async (e) => {
     e.preventDefault();
+    // The button is never disabled; instead say exactly what is missing.
+    if (f.title.trim().length < 2) return setProblem("Please enter a title for the meeting (at least 2 letters).");
+    if (!f.date) return setProblem("Please choose the date of the meeting.");
+    if (!f.time) return setProblem("Please choose the time of the meeting.");
+    const when = new Date(`${f.date}T${f.time}`);
+    if (Number.isNaN(when.getTime())) return setProblem("That date or time is not valid.");
+    setProblem("");
     setBusy(true);
     const { error } = await supabase.from("meetings").insert({
-      org_id: org.id,
-      title: f.title.trim(),
-      department_id: f.department_id || null,
-      scheduled_at: new Date(f.scheduled_at).toISOString(),
-      mode: f.mode,
-      chair: f.chair.trim() || null,
-      notes: f.notes.trim() || null,
+      org_id: org.id, title: f.title.trim(), department_id: f.department_id || null, scheduled_at: when.toISOString(),
+      mode: f.mode, chair: f.chair.trim() || null, notes: f.notes.trim() || null,
     });
     setBusy(false);
     if (error) return fail(error);
@@ -97,7 +100,10 @@ export default function Meetings({ goTo }) {
                   {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </Field>
-              <Field label="Date and time"><input className={inputCls} type="datetime-local" required value={f.scheduled_at} onChange={(e) => setF({ ...f, scheduled_at: e.target.value })} /></Field>
+              <Field label="Date" hint={f.date && new Date(`${f.date}T${f.time || "23:59"}`) < new Date() ? "This date is in the past, so the meeting will be listed under Past." : undefined}>
+                <input className={inputCls} type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+              </Field>
+              <Field label="Time"><input className={inputCls} type="time" required value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
               <Field label="Mode">
                 <select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>
                   {MODES.map((m) => <option key={m}>{m}</option>)}
@@ -106,7 +112,8 @@ export default function Meetings({ goTo }) {
               <Field label="Chair"><input className={inputCls} value={f.chair} onChange={(e) => setF({ ...f, chair: e.target.value })} placeholder="Who will chair it" /></Field>
             </div>
             <Field label="Notes / venue"><input className={inputCls} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
-            <Button type="submit" disabled={busy || !f.title.trim() || !f.scheduled_at}>{busy ? "Scheduling…" : "Schedule"}</Button>
+            {problem && <p role="alert" className="text-sm mb-3" style={{ color: "#B23A2E" }}>{problem}</p>}
+            <Button type="submit" disabled={busy}>{busy ? "Scheduling…" : "Schedule"}</Button>
           </form>
         </Card>
       )}
