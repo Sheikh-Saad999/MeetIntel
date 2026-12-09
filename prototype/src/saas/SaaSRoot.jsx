@@ -19,6 +19,28 @@ export default function SaaSRoot() {
 
 const INVITE_KEY = "meetintel_invite";
 
+// The old demo screens call /api/... with plain fetch(). While they are on screen, attach the login token.
+function useDemoFetch(enabled) {
+  useEffect(() => {
+    if (!enabled) return;
+    const original = window.fetch;
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (url.startsWith("/api/")) {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (token) {
+          const headers = new Headers(init.headers || (typeof input !== "string" ? input.headers : undefined));
+          headers.set("Authorization", `Bearer ${token}`);
+          init = { ...init, headers };
+        }
+      }
+      return original(input, init);
+    };
+    return () => { window.fetch = original; };
+  }, [enabled]);
+}
+
 // An invite link looks like /?invite=CODE. Keep the code through signup (and tidy the address bar).
 function rememberInviteFromUrl() {
   const code = new URLSearchParams(window.location.search).get("invite");
@@ -35,6 +57,7 @@ function Gate() {
   const [membership, setMembership] = useState(undefined); // undefined = loading, null = no company yet
   const [loadError, setLoadError] = useState("");
   const [showDemo, setShowDemo] = useState(false);
+  useDemoFetch(showDemo);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));

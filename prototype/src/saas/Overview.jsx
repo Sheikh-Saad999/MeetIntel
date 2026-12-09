@@ -3,6 +3,7 @@ import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Chip, Button, UsageMeter, fmtDateTime, NAVY, limitText } from "./ui.jsx";
 import { useAiUsage } from "./aiClient.js";
+import GettingStarted from "./GettingStarted.jsx";
 
 const COMING = ["Follow-up tracker", "Historical archive", "Decision support", "Video meetings"];
 
@@ -33,6 +34,8 @@ export default function Overview({ goTo }) {
     <>
       <h1 className="font-serif text-2xl mb-1" style={{ color: NAVY }}>Welcome to {org.name}</h1>
       <p className="text-sm text-slate-500 mb-5">Approval chain: {stages.map((s) => s.name).join(" → ") || "…"}</p>
+
+      <GettingStarted goTo={goTo} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <Stat label="Upcoming meetings" value={upcoming?.length} to="meetings" />

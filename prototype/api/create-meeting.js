@@ -1,3 +1,5 @@
+import { requireDemo } from "../server/demoGuard.js";
+
 // Vercel Serverless Function
 // Creates a new page (row) in the Notion "Meetings" database.
 // Requires the NOTION_TOKEN environment variable to be set in Vercel
@@ -43,6 +45,7 @@ function buildValue(type, value) {
 }
 
 export default async function handler(req, res) {
+  if (!(await requireDemo(req, res))) return;
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }

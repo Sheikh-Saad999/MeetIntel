@@ -11,7 +11,7 @@ import SummaryPanel from "./meeting/SummaryPanel.jsx";
 const TABS = [["transcript", "Transcript"], ["summary", "AI summary"], ["files", "Files"]];
 
 export default function MeetingRoom({ meetingId, goTo }) {
-  const { org, isAdmin, me, departments } = useWorkspace();
+  const { org, isAdmin, me, departments, leaveGuard } = useWorkspace();
   const { notify, fail } = useToast();
   const { usage, reload: reloadUsage } = useAiUsage(org.id);
 
@@ -78,6 +78,15 @@ export default function MeetingRoom({ meetingId, goTo }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, live.status]);
+
+  useEffect(() => {
+    leaveGuard.current = () => {
+      if (live.status === "recording") return window.confirm("A recording is in progress. If you leave this page the recording stops and the last minute may be lost. Leave anyway?");
+      if (dirty) return window.confirm("You have an unsaved transcript. Leave without saving?");
+      return true;
+    };
+    return () => { leaveGuard.current = null; };
+  }, [live.status, dirty]);
 
   if (meeting === undefined) return <p className="text-sm text-slate-400">Loading the meeting…</p>;
   if (meeting === null) return <div><button className="text-sm underline text-slate-500" onClick={() => goTo("meetings")}>← Meetings</button><p className="mt-4 text-sm text-slate-500">This meeting could not be found.</p></div>;

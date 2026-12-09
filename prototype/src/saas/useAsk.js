@@ -15,6 +15,7 @@ export function useAsk({ orgId, meetingId = null, onUsage }) {
     try {
       const out = await callAI("ask", { orgId, question: q, meetingId: meetingId || undefined, history });
       setMessages((cur) => [...cur, { role: "assistant", text: out.answer, sources: out.sources || [], followups: out.followups || [] }]);
+      try { localStorage.setItem(`mi_asked_${orgId}`, "1"); } catch { /* private mode */ }
       onUsage?.();
     } catch (e) {
       setMessages((cur) => [...cur, { role: "assistant", text: e.message, error: true }]);

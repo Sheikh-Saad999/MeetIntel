@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "./supabase.js";
 import { WorkspaceCtx } from "./context.jsx";
 import { NAVY, GOLD, OrgAvatar, ToastProvider, Button } from "./ui.jsx";
@@ -10,6 +10,7 @@ import Members from "./Members.jsx";
 import Settings from "./Settings.jsx";
 import MeetingRoom from "./MeetingRoom.jsx";
 import AskAI from "./AskAI.jsx";
+import AssistantDock from "./AssistantDock.jsx";
 
 const NAV = [
   ["overview", "Overview"],
@@ -25,7 +26,12 @@ const PAGES = { overview: Overview, meetings: Meetings, agenda: Agenda, approval
 export default function Workspace({ membership, userId, onChange, onSignOut, onOpenDemo }) {
   const org = membership.organizations;
   const [view, setView] = useState({ page: "overview", meetingId: null });
-  const goTo = (page, meetingId = null) => setView({ page, meetingId });
+  const leaveGuard = useRef(null);   // a page can ask "really leave?" (recording / unsaved transcript)
+  const goTo = (page, meetingId = null) => {
+    if (leaveGuard.current && !leaveGuard.current()) return;
+    setView({ page, meetingId });
+  };
+  const [dbOutdated, setDbOutdated] = useState(false);
   const page = view.page;
   const [core, setCore] = useState({ departments: [], stages: [], plans: [], sectorName: "", memberCount: null });
 
@@ -47,6 +53,10 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
   }, [org.id, org.sector_id]);
   useEffect(() => { loadCore(); }, [loadCore, org.plan_id]);
 
+  useEffect(() => {
+    supabase.rpc("ai_usage_status", { p_org: org.id }).then(({ error }) => setDbOutdated(!!error && /function|schema cache|does not exist|PGRST20|42883/i.test(`${error.message} ${error.code || ""}`)));
+  }, [org.id]);
+
   const plan = core.plans.find((p) => p.id === org.plan_id);
   const value = {
     org,
@@ -55,6 +65,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
     ...core,
     plan,
     reloadCore: loadCore,
+    leaveGuard,
     reloadOrg: onChange,
   };
   const Page = PAGES[page];
@@ -91,12 +102,18 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
           </aside>
 
           <main className="flex-1 min-w-0 px-4 md:px-8 py-6 max-w-5xl">
+            {dbOutdated && (
+              <div role="alert" className="mb-4 rounded-xl px-4 py-3 text-sm" style={{ background: "#FFF4D6", color: "#7A5B00" }}>
+                A database update is pending, so AI, transcripts and files will not work yet. Open Supabase → SQL Editor and run the latest <b>schema.sql</b> once, then refresh this page.
+              </div>
+            )}
             <Page goTo={goTo} meetingId={view.meetingId} key={view.meetingId || page} />
             <div className="md:hidden mt-8 flex gap-2">
               {org.legacy_demo && <Button kind="soft" onClick={onOpenDemo}>Demo workspace</Button>}
               <Button kind="soft" onClick={onSignOut}>Sign out</Button>
             </div>
           </main>
+          {page !== "ask" && <AssistantDock page={page} meetingId={view.meetingId} goTo={goTo} />}
         </div>
       </WorkspaceCtx.Provider>
     </ToastProvider>

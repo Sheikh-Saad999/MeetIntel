@@ -18,6 +18,7 @@ import meetings from "../server/meeting-ai/meetings.js";
 import save from "../server/meeting-ai/save.js";
 import minutes from "../server/meeting-ai/minutes.js";
 import saveMinutes from "../server/meeting-ai/save-minutes.js";
+import { requireDemo } from "../server/demoGuard.js";
 import livekitToken from "../server/meeting-ai/livekit-token.js";
 import livekitDebug from "../server/meeting-ai/livekit-debug.js";
 import decisionSupport from "../server/meeting-ai/decision-support.js";
@@ -32,5 +33,7 @@ export default async function handler(req, res) {
   if (!fn) {
     return res.status(400).json({ error: "Unknown operation" });
   }
+  // guests join video calls from an invite link without an account, so only this operation is public
+  if (op !== "livekit-token" && !(await requireDemo(req, res))) return;
   return fn(req, res);
 }

@@ -1,3 +1,5 @@
+import { requireDemo } from "../server/demoGuard.js";
+
 // Vercel Serverless Function
 // Fetches every node from the "OrgHierarchy" Notion database, for the
 // University Hierarchy tree on the "01 · User & Hierarchy" screen.
@@ -33,6 +35,7 @@ function readText(prop) {
 }
 
 export default async function handler(req, res) {
+  if (!(await requireDemo(req, res))) return;
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }

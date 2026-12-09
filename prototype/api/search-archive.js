@@ -1,3 +1,5 @@
+import { requireDemo } from "../server/demoGuard.js";
+
 // Vercel Serverless Function
 // Searches the "Historical Archive" Notion database for resolutions
 // matching a plain-text query (checks both the Meeting title and the
@@ -33,6 +35,7 @@ function readText(prop) {
 }
 
 export default async function handler(req, res) {
+  if (!(await requireDemo(req, res))) return;
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }

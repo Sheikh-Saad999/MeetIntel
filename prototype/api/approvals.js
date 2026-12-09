@@ -8,6 +8,7 @@
 //   POST /api/approvals?op=decide     -> approve/reject at the item's current stage
 //   GET  /api/approvals?op=analytics  -> per-stage timing + bottleneck
 
+import { requireDemo } from "../server/demoGuard.js";
 import pending from "../server/approvals/pending.js";
 import decide from "../server/approvals/decide.js";
 import analytics from "../server/approvals/analytics.js";
@@ -15,6 +16,7 @@ import analytics from "../server/approvals/analytics.js";
 const OPS = { pending, decide, analytics };
 
 export default async function handler(req, res) {
+  if (!(await requireDemo(req, res))) return;
   const fn = OPS[req.query?.op];
   if (!fn) return res.status(400).json({ error: "Unknown operation" });
   return fn(req, res);

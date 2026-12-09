@@ -19,8 +19,8 @@ export async function callAI(op, body) {
 export function useAiUsage(orgId) {
   const [usage, setUsage] = useState(null);
   const reload = useCallback(async () => {
-    const { data } = await supabase.rpc("ai_usage_status", { p_org: orgId });
-    if (data) setUsage(data);
+    const { data, error } = await supabase.rpc("ai_usage_status", { p_org: orgId });
+    setUsage(error ? { unavailable: true } : data);
   }, [orgId]);
   useEffect(() => { reload(); }, [reload]);
   return { usage, reload };

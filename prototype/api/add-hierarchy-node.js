@@ -1,3 +1,5 @@
+import { requireDemo } from "../server/demoGuard.js";
+
 // Vercel Serverless Function
 // Adds a new node (row) to the "OrgHierarchy" Notion database.
 
@@ -31,6 +33,7 @@ function buildValue(type, value) {
 }
 
 export default async function handler(req, res) {
+  if (!(await requireDemo(req, res))) return;
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }

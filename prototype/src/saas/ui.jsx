@@ -158,6 +158,7 @@ export function fmtDuration(h) {
 // Monthly AI allowance of the plan. showMinutes: also show the live-transcription allowance.
 export function UsageMeter({ usage, showMinutes = false }) {
   if (!usage) return <div className="text-xs text-slate-400">Loading usage…</div>;
+  if (usage.unavailable) return <div className="text-xs text-amber-700">Usage is unavailable until the database update is applied.</div>;
   const Bar = ({ label, used, limit, unit = "" }) => {
     const pct = limit == null ? 0 : Math.min(100, (used / limit) * 100);
     const hot = limit != null && pct >= 90;

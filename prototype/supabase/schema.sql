@@ -743,7 +743,7 @@ drop policy if exists documents_read on public.documents;
 create policy documents_read on public.documents for select to authenticated using (public.is_member(org_id));
 drop policy if exists documents_insert on public.documents;
 create policy documents_insert on public.documents for insert to authenticated
-  with check (public.is_member(org_id) and uploaded_by = auth.uid() and storage_path like org_id::text || '/%');
+  with check (public.is_member(org_id) and uploaded_by = auth.uid() and storage_path like org_id::text || '/%' and position('..' in storage_path) = 0);
 drop policy if exists documents_update on public.documents;
 create policy documents_update on public.documents for update to authenticated
   using (public.is_member(org_id)) with check (public.is_member(org_id));

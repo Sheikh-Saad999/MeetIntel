@@ -1,3 +1,5 @@
+import { requireDemo } from "../server/demoGuard.js";
+
 // Vercel Serverless Function
 // Computes real stats and recent activity for the Dashboard, pulled from
 // the Meetings, Agenda Items, Follow-ups, and Historical Archive databases.
@@ -47,6 +49,7 @@ async function queryAll(token, dbId, body = {}) {
 }
 
 export default async function handler(req, res) {
+  if (!(await requireDemo(req, res))) return;
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
