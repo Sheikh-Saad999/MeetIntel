@@ -14,6 +14,8 @@ import FollowUps from "./FollowUps.jsx";
 import Archive from "./Archive.jsx";
 import DecisionSupport from "./DecisionSupport.jsx";
 import AssistantDock from "./AssistantDock.jsx";
+import { useGuide } from "./guide.js";
+import { GuideBar, GuideDrawer, WelcomeModal } from "./GuideUI.jsx";
 
 const NAV = [
   ["overview", "Overview"],
@@ -38,6 +40,12 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
     setView({ page, meetingId });
   };
   const [dbOutdated, setDbOutdated] = useState(false);
+  const flag = (k) => { try { return localStorage.getItem(`${k}_${org.id}`) === "1"; } catch { return false; } };
+  const setFlag = (k, v) => { try { v ? localStorage.setItem(`${k}_${org.id}`, "1") : localStorage.removeItem(`${k}_${org.id}`); } catch { /* private mode */ } };
+  const [guideOff, setGuideOff] = useState(() => flag("mi_guide_off"));
+  const [welcomed, setWelcomed] = useState(() => flag("mi_welcome_seen"));
+  const [drawer, setDrawer] = useState(false);
+  const [celebrate, setCelebrate] = useState(null);
   const page = view.page;
   const [core, setCore] = useState({ departments: [], stages: [], plans: [], sectorName: "", memberCount: null });
 
@@ -63,6 +71,19 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
     supabase.rpc("ai_usage_status", { p_org: org.id }).then(({ error }) => setDbOutdated(!!error && /function|schema cache|does not exist|PGRST20|42883/i.test(`${error.message} ${error.code || ""}`)));
   }, [org.id]);
 
+  const guide = useGuide(org, core.departments.length, core.memberCount);
+  const doneIds = useRef(null);
+  useEffect(() => {
+    if (!guide.ready || core.memberCount === null) return;   // wait until the company's own data has loaded, so loading is not mistaken for progress
+    const now = new Set(guide.steps.filter((x) => x.ok).map((x) => x.id));
+    if (doneIds.current) {
+      const fresh = guide.steps.find((x) => x.ok && !doneIds.current.has(x.id));
+      if (fresh) { setCelebrate(fresh.title); const t = setTimeout(() => setCelebrate(null), 12000); doneIds.current = now; return () => clearTimeout(t); }
+    }
+    doneIds.current = now;
+  }, [guide.done, guide.ready, core.memberCount]);
+  useEffect(() => setCelebrate(null), [view.page]);
+
   const plan = core.plans.find((p) => p.id === org.plan_id);
   const value = {
     org,
@@ -72,6 +93,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
     plan,
     reloadCore: loadCore,
     leaveGuard,
+    guide,
     reloadOrg: onChange,
   };
   const Page = PAGES[page];
@@ -88,6 +110,13 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
                 <div className="text-[11px] text-slate-400 truncate">{core.sectorName}</div>
               </div>
             </div>
+            {guide.ready && (
+              <button onClick={() => { if (guideOff) { setGuideOff(false); setFlag("mi_guide_off", false); } setDrawer(true); }} aria-label="Open the setup guide" className="mx-3 mb-3 text-left rounded-xl px-3 py-2.5" style={{ background: "#FFF8E5", border: "1px solid #F0E2B6" }}>
+                <div className="flex items-center justify-between text-xs font-semibold" style={{ color: NAVY }}><span>🧭 Setup guide</span><span>{guide.done}/{guide.total}</span></div>
+                <div className="h-1.5 rounded-full bg-white mt-2 overflow-hidden"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${(guide.done / guide.total) * 100}%`, background: "#C9A227" }} /></div>
+                <div className="text-[11px] text-slate-500 mt-1.5 truncate">{guide.next ? `Next: ${guide.next.title}` : "All steps complete ✓"}</div>
+              </button>
+            )}
             <nav className="flex md:flex-col gap-1 px-2 pb-2 md:pb-0 overflow-x-auto md:flex-1">
               {NAV.map(([id, label]) => (
                 <button
@@ -113,12 +142,17 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
                 A database update is pending, so AI, transcripts and files will not work yet. Open Supabase → SQL Editor and run the latest <b>schema.sql</b> once, then refresh this page.
               </div>
             )}
+            {guide.ready && !guideOff && <GuideBar guide={guide} page={page} goTo={goTo} onOpen={() => setDrawer(true)} celebrate={celebrate} />}
             <Page goTo={goTo} meetingId={view.meetingId} key={view.meetingId || page} />
             <div className="md:hidden mt-8 flex gap-2">
               {org.legacy_demo && <Button kind="soft" onClick={onOpenDemo}>Demo workspace</Button>}
               <Button kind="soft" onClick={onSignOut}>Sign out</Button>
             </div>
           </main>
+          <GuideDrawer guide={guide} open={drawer} onClose={() => setDrawer(false)} goTo={goTo} onHide={() => { setGuideOff(true); setFlag("mi_guide_off", true); }} />
+          {guide.ready && !welcomed && guide.done <= 1 && page === "overview" && (
+            <WelcomeModal orgName={org.name} guide={guide} onSkip={() => { setWelcomed(true); setFlag("mi_welcome_seen", true); }} onStart={() => { setWelcomed(true); setFlag("mi_welcome_seen", true); if (guide.next) goTo(guide.next.page); }} />
+          )}
           {page !== "ask" && <AssistantDock page={page} meetingId={view.meetingId} goTo={goTo} />}
         </div>
       </WorkspaceCtx.Provider>

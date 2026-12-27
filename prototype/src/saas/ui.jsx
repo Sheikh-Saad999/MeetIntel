@@ -101,7 +101,7 @@ export function ToastProvider({ children }) {
   }, [t]);
   const value = React.useMemo(
     () => ({
-      notify: (text) => setT({ kind: "ok", text }),
+      notify: (text) => { setT({ kind: "ok", text }); window.dispatchEvent(new Event("mi:progress")); },
       fail: (e) => setT({ kind: "error", text: typeof e === "string" ? e : e?.message || "Something went wrong." }),
     }),
     []

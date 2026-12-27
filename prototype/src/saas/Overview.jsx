@@ -36,8 +36,8 @@ export default function Overview({ goTo }) {
       <h1 className="font-serif text-2xl mb-1" style={{ color: NAVY }}>Welcome to {org.name}</h1>
       <p className="text-sm text-slate-500 mb-5">Approval chain: {stages.map((s) => s.name).join(" → ") || "…"}</p>
 
-      <Dashboard goTo={goTo} />
       <GettingStarted goTo={goTo} />
+      <Dashboard goTo={goTo} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <Stat label="Upcoming meetings" value={upcoming?.length} to="meetings" />

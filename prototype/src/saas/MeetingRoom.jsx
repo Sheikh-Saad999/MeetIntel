@@ -14,7 +14,7 @@ import VideoPanel from "./meeting/VideoPanel.jsx";
 const TABS = [["transcript", "Transcript"], ["summary", "AI summary"], ["minutes", "Minutes"], ["files", "Files"], ["video", "Video call"]];
 
 export default function MeetingRoom({ meetingId, goTo }) {
-  const { org, isAdmin, me, departments, leaveGuard } = useWorkspace();
+  const { org, isAdmin, me, departments, leaveGuard, guide } = useWorkspace();
   const { notify, fail } = useToast();
   const { usage, reload: reloadUsage } = useAiUsage(org.id);
 
@@ -40,7 +40,8 @@ export default function MeetingRoom({ meetingId, goTo }) {
       setSummary(r.data?.summary || null);
       setMinutes({ text: r.data?.minutes || "", at: r.data?.minutes_updated_at || null });
       setFileCount(f.count ?? 0);
-      if (r.data?.summary) setTab("summary");
+      if (guide?.next?.tab) setTab(guide.next.tab);   // the guide says which tab is needed next
+      else if (r.data?.summary) setTab("summary");
     })();
   }, [meetingId]);
 
