@@ -4,8 +4,9 @@ import { useWorkspace } from "./context.jsx";
 import { Card, Chip, Button, UsageMeter, fmtDateTime, NAVY, limitText } from "./ui.jsx";
 import { useAiUsage } from "./aiClient.js";
 import GettingStarted from "./GettingStarted.jsx";
+import Dashboard from "./Dashboard.jsx";
 
-const COMING = ["Follow-up tracker", "Historical archive", "Decision support", "Video meetings"];
+const COMING = ["Email notifications", "Real payments", "Department-level permissions"];
 
 export default function Overview({ goTo }) {
   const { org, plan, departments, memberCount, stages } = useWorkspace();
@@ -35,6 +36,7 @@ export default function Overview({ goTo }) {
       <h1 className="font-serif text-2xl mb-1" style={{ color: NAVY }}>Welcome to {org.name}</h1>
       <p className="text-sm text-slate-500 mb-5">Approval chain: {stages.map((s) => s.name).join(" → ") || "…"}</p>
 
+      <Dashboard goTo={goTo} />
       <GettingStarted goTo={goTo} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -61,7 +63,7 @@ export default function Overview({ goTo }) {
           <UsageMeter usage={usage} showMinutes />
           <div className="flex gap-2 mt-4"><Button onClick={() => goTo("ask")}>✨ Ask AI</Button><Button kind="soft" onClick={() => goTo("meetings")}>Open a meeting room</Button></div>
         </Card>
-        <Card title="Coming to your workspace">
+        <Card title="On the roadmap">
           <div className="flex flex-wrap gap-2">{COMING.map((c) => <Chip key={c}>{c}</Chip>)}</div>
         </Card>
       </div>

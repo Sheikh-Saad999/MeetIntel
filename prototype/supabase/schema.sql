@@ -789,3 +789,92 @@ create policy documents_obj_delete on storage.objects for delete to authenticate
   using (bucket_id = 'documents' and exists (
     select 1 from public.documents d where d.storage_path = objects.name and public.is_member(d.org_id)
       and (d.uploaded_by = auth.uid() or public.is_admin(d.org_id))));
+
+
+-- =====================================================================
+-- PART 4: follow-ups (action items) and formal minutes
+-- Run the WHOLE file again; every statement is idempotent.
+-- =====================================================================
+
+-- A member can be the owner of an action item: (org_id, user_id) must be a real membership
+create unique index if not exists memberships_org_user_uidx on public.memberships (org_id, user_id);
+
+create table if not exists public.action_items (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references public.organizations(id) on delete cascade,
+  meeting_id uuid,
+  title text not null check (char_length(title) between 2 and 300),
+  owner_name text check (owner_name is null or char_length(owner_name) <= 120),
+  owner_user_id uuid,
+  due_date date,
+  status text not null default 'open' check (status in ('open', 'in_progress', 'done')),
+  source text not null default 'manual' check (source in ('manual', 'ai')),
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  completed_at timestamptz,
+  foreign key (meeting_id, org_id) references public.meetings (id, org_id) on delete set null (meeting_id),
+  foreign key (org_id, owner_user_id) references public.memberships (org_id, user_id) on delete set null (owner_user_id)
+);
+create index if not exists action_items_org_idx on public.action_items (org_id, status, due_date);
+create index if not exists action_items_meeting_idx on public.action_items (meeting_id);
+
+create or replace function public.action_items_before_write()
+returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    new.created_by := auth.uid();
+    new.created_at := now();
+  end if;
+  if new.status = 'done' and (tg_op = 'INSERT' or old.status is distinct from 'done') then
+    new.completed_at := now();
+  elsif new.status <> 'done' then
+    new.completed_at := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists action_items_before_write on public.action_items;
+create trigger action_items_before_write before insert or update on public.action_items
+  for each row execute function public.action_items_before_write();
+
+alter table public.action_items enable row level security;
+drop policy if exists actions_read on public.action_items;
+create policy actions_read on public.action_items for select to authenticated using (public.is_member(org_id));
+drop policy if exists actions_insert on public.action_items;
+create policy actions_insert on public.action_items for insert to authenticated with check (public.is_member(org_id));
+drop policy if exists actions_update on public.action_items;
+create policy actions_update on public.action_items for update to authenticated
+  using (public.is_member(org_id)) with check (public.is_member(org_id));
+drop policy if exists actions_delete on public.action_items;
+create policy actions_delete on public.action_items for delete to authenticated
+  using (public.is_member(org_id) and (created_by = auth.uid() or public.is_admin(org_id)));
+
+grant select, delete on public.action_items to authenticated;
+grant insert (org_id, meeting_id, title, owner_name, owner_user_id, due_date, source) on public.action_items to authenticated;
+grant update (title, owner_name, owner_user_id, due_date, status) on public.action_items to authenticated;
+
+-- ---------- Formal minutes (an editable document per meeting, separate from the AI summary) ----------
+alter table public.meeting_records add column if not exists minutes text;
+alter table public.meeting_records add column if not exists minutes_updated_at timestamptz;
+do $$ begin
+  alter table public.meeting_records add constraint meeting_records_minutes_size check (minutes is null or char_length(minutes) <= 100000);
+exception when duplicate_object then null; end $$;
+
+create or replace function public.meeting_records_before_write()
+returns trigger language plpgsql as $$
+begin
+  new.transcript_text := case when jsonb_typeof(new.transcript) = 'array' then coalesce((
+    select string_agg(coalesce(e->>'speaker', '') || ': ' || coalesce(nullif(e->>'english', ''), e->>'original', ''), E'\n' order by ord)
+    from jsonb_array_elements(case when jsonb_typeof(new.transcript) = 'array' then new.transcript else '[]'::jsonb end) with ordinality as t(e, ord)
+  ), '') else '' end;
+  if tg_op = 'INSERT' then
+    if new.minutes is not null then new.minutes_updated_at := now(); end if;
+  elsif new.minutes is distinct from old.minutes then
+    new.minutes_updated_at := now();
+  end if;
+  new.updated_at := now();
+  new.updated_by := auth.uid();
+  return new;
+end $$;
+
+grant insert (minutes) on public.meeting_records to authenticated;
+grant update (minutes) on public.meeting_records to authenticated;

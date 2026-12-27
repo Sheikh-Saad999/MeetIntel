@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { supabase } from "../supabase.js";
 import { callAI, participation, minutesText } from "../aiClient.js";
 import { useAsk } from "../useAsk.js";
 import { Card, Chip, Button, useToast, NAVY, GOLD, UsageMeter, inputCls } from "../ui.jsx";
@@ -63,6 +64,23 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
     try { await navigator.clipboard.writeText(minutesText(meeting, summary, lines)); notify("Minutes copied."); } catch { fail("Copying was blocked by the browser."); }
   };
 
+  const [adding, setAdding] = useState(false);
+  const addActions = async () => {
+    setAdding(true);
+    try {
+      const have = await supabase.from("action_items").select("title").eq("meeting_id", meeting.id);
+      const known = new Set((have.data || []).map((x) => x.title.trim().toLowerCase()));
+      const fresh = (summary.action_items || []).map((a) => {
+        const iso = /^\d{4}-\d{2}-\d{2}$/.test(a.due || "");
+        return { org_id: orgId, meeting_id: meeting.id, title: a.due && !iso ? `${a.item} (due: ${a.due})` : a.item, owner_name: a.owner || null, due_date: iso ? a.due : null, source: "ai" };
+      }).filter((row) => !known.has(row.title.trim().toLowerCase()));   // compare the FINAL title, so a second click adds nothing
+      if (!fresh.length) { notify("These action items are already in Follow-ups."); return; }
+      const { error } = await supabase.from("action_items").insert(fresh);
+      if (error) throw error;
+      notify(`${fresh.length} follow-up${fresh.length > 1 ? "s" : ""} added. Find them under Follow-ups.`);
+    } catch (e) { fail(e.message); } finally { setAdding(false); }
+  };
+
   const people = participation(lines);
   const mood = summary ? MOOD[summary.sentiment?.label] || MOOD.neutral : null;
 
@@ -104,7 +122,7 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
           </div>
 
           {summary.action_items?.length > 0 && (
-            <Card title={`Action items (${summary.action_items.length})`}>
+            <Card title={`Action items (${summary.action_items.length})`} action={<Button kind="soft" onClick={addActions} disabled={adding}>{adding ? "Adding…" : "➕ Add to Follow-ups"}</Button>}>
               <ul className="divide-y divide-slate-100">
                 {summary.action_items.map((a, i) => (
                   <li key={i} className="py-2 flex items-center gap-2 flex-wrap text-sm text-slate-700">

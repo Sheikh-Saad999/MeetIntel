@@ -1,0 +1,39 @@
+# MeetIntel: architecture
+
+MeetIntel is a multi-tenant cloud service for managing meetings with AI. Many companies use the same application, and each company can only ever see its own data.
+
+## The layers
+
+| Layer | What it is | What it does |
+|---|---|---|
+| Web app | React + Vite + Tailwind (runs in the browser) | All screens: meetings, agenda, approvals, follow-ups, archive, AI |
+| Hosting and functions | Vercel (static site + 11 serverless functions) | Serves the app; runs the AI operations in `/api/workspace-ai` |
+| Login | Supabase Auth (email + password) | Sign up, log in, invite members |
+| Database | Supabase Postgres (Mumbai) with Row Level Security | Stores every company's data; the database itself enforces who may see what |
+| File storage | Supabase Storage (private bucket) | Uploaded Word, Excel, PDF and image files, one folder per company |
+| AI | Google Gemini API | Transcription (English + Roman Urdu), summaries, document reading, question answering |
+| Video | LiveKit Cloud | Video calls with an invite link; each participant's audio is transcribed separately |
+
+## Why one company cannot see another's data
+
+Every table has an `org_id` column. Row Level Security policies in Postgres allow a signed-in user to read or write a row only if they are a member of that row's company. The server functions that call the AI read the database **with the user's own login token**, never a master key, so even a bug in server code cannot cross company boundaries. Uploaded files live in `documents/<company-id>/…` and storage policies apply the same rule.
+
+## Plans and limits
+
+Free, Pro and Enterprise plans limit departments, members, AI actions per month and live-transcription minutes. The limits are enforced inside the database (`consume_ai`, department trigger), not only in the interface. Payment is simulated.
+
+## AI operations (`/api/workspace-ai`)
+
+| Operation | Input | Output |
+|---|---|---|
+| `transcribe` | one audio segment | speaker-labelled lines in Roman Urdu and English |
+| `summarize` | a meeting | overview, key points, decisions, action items, concerns, tone |
+| `index-document` | an uploaded file | extracted text and a short summary |
+| `ask` | a question (optionally one meeting) | an answer with citations to real meetings and files |
+| `decision-support` | a proposal | precedents, conflicts, risks and a recommended route |
+
+All of them use only the company's own records, cite their sources, and refuse to cite anything that is not in the records they were given.
+
+## Data model (main tables)
+
+`organizations`, `memberships`, `departments`, `approval_stages`, `meetings`, `agenda_items`, `approval_decisions`, `meeting_records` (transcript, AI summary, formal minutes), `documents`, `action_items`, `invites`, `ai_usage`, `plans`, `sectors`.

@@ -138,7 +138,8 @@ export default op(async (ctx, body, res) => {
   });
   if (!result.ok) throw new HttpError(result.status, result.error, result.detail);
   let out;
-  try { out = parseJson(result.text); } catch { throw new HttpError(502, "The answer could not be read."); }
+  try { out = parseJson(result.text); } catch { out = null; }
+  if (!out || typeof out !== "object" || !String(out.answer || "").trim()) throw new HttpError(502, "The answer could not be read. Please try again.");
 
   // only keep citations that really exist in the records we supplied
   const sources = [...new Set((Array.isArray(out.sources) ? out.sources : []).map((s) => String(s).replace(/[\[\]\s]/g, "").toUpperCase()))]

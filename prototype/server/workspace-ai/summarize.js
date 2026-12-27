@@ -84,7 +84,8 @@ export default op(async (ctx, body, res) => {
   const result = await callGemini({ parts: [{ text: `${instructions(language)}\n\n=== MATERIAL START ===\n${material}\n=== MATERIAL END ===` }], schema: SCHEMA, temperature: 0.2 });
   if (!result.ok) throw new HttpError(result.status, result.error, result.detail);
   let summary;
-  try { summary = normalizeSummary(parseJson(result.text)); } catch { throw new HttpError(502, "The summary could not be read."); }
+  try { summary = normalizeSummary(parseJson(result.text)); } catch { summary = null; }
+  if (!summary || !summary.overview) throw new HttpError(502, "The summary could not be read. Please try again.");
 
   const stamped = { ...summary, language, hadTranscript: !!transcript };
   await saveRecord(ctx, meetingId, { summary: stamped, summary_at: new Date().toISOString() });

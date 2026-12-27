@@ -2,13 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { useLiveTranscript } from "./useLiveTranscript.js";
+import { useVideoMeeting } from "./useVideoMeeting.js";
 import { useAiUsage } from "./aiClient.js";
 import { Chip, Button, useToast, fmtDateTime, NAVY } from "./ui.jsx";
 import FilesPanel from "./meeting/FilesPanel.jsx";
 import TranscriptPanel from "./meeting/TranscriptPanel.jsx";
 import SummaryPanel from "./meeting/SummaryPanel.jsx";
+import MinutesPanel from "./meeting/MinutesPanel.jsx";
+import VideoPanel from "./meeting/VideoPanel.jsx";
 
-const TABS = [["transcript", "Transcript"], ["summary", "AI summary"], ["files", "Files"]];
+const TABS = [["transcript", "Transcript"], ["summary", "AI summary"], ["minutes", "Minutes"], ["files", "Files"], ["video", "Video call"]];
 
 export default function MeetingRoom({ meetingId, goTo }) {
   const { org, isAdmin, me, departments, leaveGuard } = useWorkspace();
@@ -20,6 +23,7 @@ export default function MeetingRoom({ meetingId, goTo }) {
   const [lines, setLines] = useState([]);
   const [saved, setSaved] = useState("[]");
   const [summary, setSummary] = useState(null);
+  const [minutes, setMinutes] = useState({ text: "", at: null });
   const [saving, setSaving] = useState(false);
   const [fileCount, setFileCount] = useState(null);
 
@@ -27,13 +31,14 @@ export default function MeetingRoom({ meetingId, goTo }) {
     (async () => {
       const [m, r, f] = await Promise.all([
         supabase.from("meetings").select("*").eq("id", meetingId).maybeSingle(),
-        supabase.from("meeting_records").select("transcript, summary").eq("meeting_id", meetingId).maybeSingle(),
+        supabase.from("meeting_records").select("transcript, summary, minutes, minutes_updated_at").eq("meeting_id", meetingId).maybeSingle(),
         supabase.from("documents").select("id", { count: "exact", head: true }).eq("meeting_id", meetingId),
       ]);
       setMeeting(m.data || null);
       const t = Array.isArray(r.data?.transcript) ? r.data.transcript : [];
       setLines(t); setSaved(JSON.stringify(t));
       setSummary(r.data?.summary || null);
+      setMinutes({ text: r.data?.minutes || "", at: r.data?.minutes_updated_at || null });
       setFileCount(f.count ?? 0);
       if (r.data?.summary) setTab("summary");
     })();
@@ -64,29 +69,31 @@ export default function MeetingRoom({ meetingId, goTo }) {
   const ensureSaved = async () => { if (JSON.stringify(linesRef.current) !== saved) await saveTranscript(); };
 
   const live = useLiveTranscript({ orgId: org.id, lines, setLines, onUsage: reloadUsage });
+  const video = useVideoMeeting({ orgId: org.id, meetingId, userName: (me.email || "Chair").split("@")[0], lines, setLines, onUsage: reloadUsage });
 
   // save automatically once a recording has stopped and its last segment has been transcribed
   const armed = useRef(false);
-  useEffect(() => { if (live.status === "recording") armed.current = true; }, [live.status]);
+  const busyCapture = live.status === "recording" || video.state === "in-call";
+  useEffect(() => { if (busyCapture) armed.current = true; }, [busyCapture]);
   useEffect(() => {
-    if (armed.current && live.status === "idle" && live.pending === 0 && dirty && !saving) { armed.current = false; saveTranscript().catch(() => {}); }
-  }, [live.status, live.pending, dirty]);
+    if (armed.current && !busyCapture && live.pending === 0 && video.pending === 0 && dirty && !saving) { armed.current = false; saveTranscript().catch(() => {}); }
+  }, [busyCapture, live.pending, video.pending, dirty]);
 
   useEffect(() => {
-    if (!dirty && live.status !== "recording") return;
+    if (!dirty && !busyCapture) return;
     const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, live.status]);
+  }, [dirty, busyCapture]);
 
   useEffect(() => {
     leaveGuard.current = () => {
-      if (live.status === "recording") return window.confirm("A recording is in progress. If you leave this page the recording stops and the last minute may be lost. Leave anyway?");
+      if (live.status === "recording" || video.state === "in-call") return window.confirm("A recording is in progress. If you leave this page the recording stops and the last minute may be lost. Leave anyway?");
       if (dirty) return window.confirm("You have an unsaved transcript. Leave without saving?");
       return true;
     };
     return () => { leaveGuard.current = null; };
-  }, [live.status, dirty]);
+  }, [live.status, video.state, dirty]);
 
   if (meeting === undefined) return <p className="text-sm text-slate-400">Loading the meeting…</p>;
   if (meeting === null) return <div><button className="text-sm underline text-slate-500" onClick={() => goTo("meetings")}>← Meetings</button><p className="mt-4 text-sm text-slate-500">This meeting could not be found.</p></div>;
@@ -107,7 +114,7 @@ export default function MeetingRoom({ meetingId, goTo }) {
       <div className="flex gap-1 mb-4 border-b border-slate-200">
         {TABS.map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className="px-4 py-2 text-sm -mb-px border-b-2" style={tab === id ? { borderColor: NAVY, color: NAVY, fontWeight: 600 } : { borderColor: "transparent", color: "#64748B" }}>
-            {label}{id === "files" && fileCount ? ` (${fileCount})` : ""}{id === "transcript" && lines.length ? ` (${lines.length})` : ""}{id === "summary" && summary ? " ✓" : ""}
+            {label}{id === "files" && fileCount ? ` (${fileCount})` : ""}{id === "transcript" && lines.length ? ` (${lines.length})` : ""}{id === "summary" && summary ? " ✓" : ""}{id === "minutes" && minutes.text ? " ✓" : ""}{id === "video" && video.state === "in-call" ? " ●" : ""}
           </button>
         ))}
       </div>
@@ -117,6 +124,12 @@ export default function MeetingRoom({ meetingId, goTo }) {
       </div>
       <div hidden={tab !== "summary"}>
         <SummaryPanel orgId={org.id} meeting={meeting} lines={lines} summary={summary} onSummary={setSummary} ensureSaved={ensureSaved} usage={usage} reloadUsage={reloadUsage} />
+      </div>
+      <div hidden={tab !== "minutes"}>
+        <MinutesPanel orgId={org.id} meeting={meeting} lines={lines} summary={summary} minutes={minutes.text} minutesAt={minutes.at} onSaved={(text, at) => setMinutes({ text, at })} />
+      </div>
+      <div hidden={tab !== "video"}>
+        <VideoPanel video={video} />
       </div>
       <div hidden={tab !== "files"}>
         <FilesPanel orgId={org.id} meeting={meeting} isAdmin={isAdmin} me={me} onChanged={async () => { const f = await supabase.from("documents").select("id", { count: "exact", head: true }).eq("meeting_id", meetingId); setFileCount(f.count ?? 0); reloadUsage(); }} />
