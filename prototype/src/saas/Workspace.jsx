@@ -83,6 +83,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
     doneIds.current = now;
   }, [guide.done, guide.ready, core.memberCount]);
   useEffect(() => setCelebrate(null), [view.page]);
+  useEffect(() => { if (guide.ready) guide.refresh(); }, [view.page, view.meetingId]);   // re-check the steps whenever the person moves around
 
   const plan = core.plans.find((p) => p.id === org.plan_id);
   const value = {

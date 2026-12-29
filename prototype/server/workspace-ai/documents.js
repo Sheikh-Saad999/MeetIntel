@@ -1,6 +1,6 @@
 // Reads an uploaded file, stores its text and a short AI summary so it can be searched and asked about.
 import { op, checkAllowance, recordUsage, HttpError, isUuid } from "./auth.js";
-import { kindOf, extractLocal, MAX_TEXT, MAX_FILE_BYTES } from "./extract.js";
+import { kindOf, extractLocal, extractPdfText, MAX_TEXT, MAX_FILE_BYTES } from "./extract.js";
 import { callGemini, parseJson } from "../meeting-ai/gemini.js";
 
 const FILE_SCHEMA = { type: "OBJECT", properties: { text: { type: "STRING" }, summary: { type: "STRING" } }, required: ["text", "summary"] };
@@ -10,15 +10,25 @@ const SUMMARY_RULES = `Write a 3-4 sentence summary of what this document is and
 
 const storagePath = (p) => p.split("/").map(encodeURIComponent).join("/");
 
+async function summarizeText(text, name) {
+  const r = await callGemini({ parts: [{ text: `${SUMMARY_RULES}\nReturn JSON {"summary"}.\n\n=== DOCUMENT (${name}) ===\n${text.slice(0, 30000)}\n=== END ===` }], schema: SUMMARY_SCHEMA, temperature: 0.1 });
+  if (!r.ok) throw new Error(r.error + (r.detail ? ` (${r.detail})` : ""));
+  return String(parseJson(r.text).summary || "").trim();
+}
+
 async function analyze({ kind, buffer, name, mime }) {
-  if (kind === "pdf" || kind === "image") {
+  if (kind === "pdf") {
+    const local = await extractPdfText(buffer);                    // a normal PDF has a text layer: no need to send it to the AI
+    if (local.length >= 200) return { text: local, summary: await summarizeText(local, name) };
+  }
+  if (kind === "pdf" || kind === "image") {                         // scans and pictures: let the AI read the pixels
     const mimeType = kind === "pdf" ? "application/pdf" : /png$/i.test(name) ? "image/png" : "image/jpeg";
     const r = await callGemini({
       parts: [
         { text: `Return JSON with "text": the full text of this ${kind === "pdf" ? "document" : "image"} transcribed faithfully (keep tables as simple rows; for an image also describe any chart briefly), and "summary". ${SUMMARY_RULES}` },
         { inline_data: { mime_type: mimeType, data: buffer.toString("base64") } },
       ],
-      schema: FILE_SCHEMA, temperature: 0.1, maxOutputTokens: 30000,
+      schema: FILE_SCHEMA, temperature: 0.1, maxOutputTokens: 16000,
     });
     if (!r.ok) throw new Error(r.error + (r.detail ? ` (${r.detail})` : ""));
     const o = parseJson(r.text);
@@ -26,9 +36,7 @@ async function analyze({ kind, buffer, name, mime }) {
   }
   const text = await extractLocal(kind, buffer);
   if (!text) throw new Error("No readable text was found in this file.");
-  const r = await callGemini({ parts: [{ text: `${SUMMARY_RULES}\nReturn JSON {"summary"}.\n\n=== DOCUMENT (${name}) ===\n${text.slice(0, 30000)}\n=== END ===` }], schema: SUMMARY_SCHEMA, temperature: 0.1 });
-  if (!r.ok) throw new Error(r.error + (r.detail ? ` (${r.detail})` : ""));
-  return { text, summary: String(parseJson(r.text).summary || "").trim() };
+  return { text, summary: await summarizeText(text, name) };
 }
 
 export default op(async (ctx, body, res) => {

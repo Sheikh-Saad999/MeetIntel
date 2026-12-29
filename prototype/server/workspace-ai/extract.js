@@ -2,6 +2,7 @@
 // text files are read locally.
 import mammoth from "mammoth";
 import ExcelJS from "exceljs";
+import { extractText, getDocumentProxy } from "unpdf";
 
 export const MAX_TEXT = 60000;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -54,4 +55,15 @@ export async function extractLocal(kind, buffer) {
   else if (kind === "xlsx") text = await xlsxToText(buffer);
   else if (kind === "csv" || kind === "text") text = buffer.toString("utf8").replace(/^\uFEFF/, "");
   return text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_TEXT);
+}
+
+/** Text of a PDF that has a text layer. Returns "" for scans (no text layer) or unreadable files. */
+export async function extractPdfText(buffer) {
+  try {
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    return String(text || "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_TEXT);
+  } catch {
+    return "";
+  }
 }

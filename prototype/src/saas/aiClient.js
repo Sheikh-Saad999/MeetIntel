@@ -10,9 +10,16 @@ export async function callAI(op, body) {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(out.error || "The AI request failed. Please try again."), { status: res.status, detail: out.detail });
-  return out;
+  const out = await res.json().catch(() => null);
+  if (!res.ok) {
+    // a platform error (timeout, crash) is not JSON, so explain it ourselves instead of a vague message
+    const msg = out?.error
+      || (res.status === 504 || res.status === 502 ? "The server took too long to answer. Please try again, or use a smaller file."
+        : res.status === 413 ? "That is too large to send."
+        : `The server could not finish this request (code ${res.status}). Please try again.`);
+    throw Object.assign(new Error(msg), { status: res.status, detail: out?.detail });
+  }
+  return out || {};
 }
 
 // How much of the plan's monthly AI allowance has been used.

@@ -17,18 +17,24 @@ export function modelChain() {
  *   schema: Gemini responseSchema; the reply is forced to JSON
  * Returns { ok: true, text, model } or { ok: false, status, error, detail }.
  */
-export async function callGemini({ parts, schema, temperature = 0.2, maxOutputTokens }) {
+export async function callGemini({ parts, schema, temperature = 0.2, maxOutputTokens, timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || 50000 }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return { ok: false, status: 500, error: "The AI service is not configured." };
   }
 
   let last = null;
+  const deadline = Date.now() + timeoutMs;      // the serverless function is killed after 60 s; stay inside that
   for (const model of modelChain()) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) { last = { status: 504, detail: "time budget used up" }; break; }
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), remaining);
+    let res, data;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
+        signal: ctl.signal,
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents: [{ parts }],
@@ -39,9 +45,14 @@ export async function callGemini({ parts, schema, temperature = 0.2, maxOutputTo
             responseSchema: schema,
           },
         }),
-      }
-    );
-    const data = await res.json().catch(() => ({}));
+      });
+      data = await res.json().catch(() => ({}));
+    } catch (e) {
+      clearTimeout(timer);
+      if (e.name === "AbortError") return { ok: false, status: 504, error: "The AI took too long to answer. Please try again.", detail: `${model} timed out` };
+      throw e;
+    }
+    clearTimeout(timer);
 
     if (res.ok) {
       const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";

@@ -23,6 +23,7 @@
     "lucide-react": "^1.27.0",
     "mammoth": "^1.13.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "unpdf": "^3.1.0"
   }
 }

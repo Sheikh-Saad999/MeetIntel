@@ -89,6 +89,7 @@ export default function FilesPanel({ orgId, meeting, isAdmin, me, onChanged }) {
       if (ins.error) { await supabase.storage.from("documents").remove([path]); throw new Error(ins.error.message); }
       setPending((p) => p.filter((x) => x.key !== key));
       await load();
+      window.dispatchEvent(new Event("mi:progress"));      // the file is now attached, whether or not the AI manages to read it
       await index(ins.data.id);
     } catch (err) {
       setPending((p) => p.filter((x) => x.key !== key));
