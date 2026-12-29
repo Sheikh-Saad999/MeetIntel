@@ -30,6 +30,10 @@
 - Awaiting minutes show on the Overview ("Needs your attention") and as a chip on the Meetings list.
 - If two people edit at once, approving is refused until the approver reloads and reads the latest text.
 
+## Reminders and admins
+- **Minutes missing:** a meeting that has ended (two hours after its start time, not cancelled, within the last 30 days) with no minutes shows a red *Minutes missing* chip on the Meetings list, a line under "Needs your attention" on the Overview (for admins and for the person who scheduled it), and a red banner on the meeting with a **Finish meeting** button.
+- **Several admins:** on the Members page an admin can press **Make admin** or **Remove admin**. A company can have up to 5 admins and always keeps at least one. Admins can approve minutes, invite people, schedule and cancel meetings, and manage members.
+
 ## Good to know
 - The AI only uses your company's own records and always shows its sources.
 - Do not upload confidential documents while the AI runs on a free-tier key.

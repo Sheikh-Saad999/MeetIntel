@@ -1005,9 +1005,37 @@ grant update (minutes_source) on public.meeting_records to authenticated;
 
 
 -- =====================================================================
+-- PART 6: more than one admin (an admin can promote a member or step another admin down)
+-- =====================================================================
+create or replace function public.set_member_role(p_org uuid, p_user uuid, p_role text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_cur text; v_admins int;
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.' using errcode = '28000'; end if;
+  if not public.is_admin(p_org) then raise exception 'Only an admin can change roles.' using errcode = '42501'; end if;
+  if p_role is null or p_role not in ('admin', 'member') then raise exception 'Unknown role.' using errcode = 'check_violation'; end if;
+  -- lock the admin rows so two admins stepping down at the same moment cannot leave the company without one
+  perform 1 from public.memberships where org_id = p_org and role = 'admin' for update;
+  select role into v_cur from public.memberships where org_id = p_org and user_id = p_user;
+  if v_cur is null then raise exception 'That person is not a member of this company.' using errcode = 'P0002'; end if;
+  if v_cur = p_role then return; end if;
+  select count(*) into v_admins from public.memberships where org_id = p_org and role = 'admin';
+  if p_role = 'member' and v_admins <= 1 then
+    raise exception 'A company must always have at least one admin. Make someone else an admin first.' using errcode = 'check_violation';
+  end if;
+  if p_role = 'admin' and v_admins >= 5 then
+    raise exception 'A company can have at most 5 admins.' using errcode = 'check_violation';
+  end if;
+  update public.memberships set role = p_role where org_id = p_org and user_id = p_user;
+end $$;
+revoke all on function public.set_member_role(uuid, uuid, text) from public, anon;
+grant execute on function public.set_member_role(uuid, uuid, text) to authenticated;
+
+
+-- =====================================================================
 -- Version marker: the app reads this to tell whether the latest update has been applied.
 -- Raise the number whenever a new PART is added (and the same number in src/saas/Workspace.jsx).
 -- =====================================================================
 create or replace function public.schema_version()
-returns int language sql immutable as $$ select 5 $$;
+returns int language sql immutable as $$ select 6 $$;
 grant execute on function public.schema_version() to anon, authenticated;

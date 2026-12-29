@@ -4,7 +4,7 @@ import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, inputCls, useToast, fmtDateTime, NAVY, limitText } from "./ui.jsx";
 
 export default function Members() {
-  const { org, isAdmin, me, stages, plan, reloadCore } = useWorkspace();
+  const { org, isAdmin, me, stages, plan, reloadCore, reloadOrg } = useWorkspace();
   const { notify, fail } = useToast();
   const [members, setMembers] = useState(null);
   const [invites, setInvites] = useState([]);
@@ -44,10 +44,27 @@ export default function Members() {
     load();
   };
 
+  const admins = (members || []).filter((m) => m.role === "admin").length;
+  const changeRole = async (m, role) => {
+    const self = m.user_id === me.userId;
+    const text = role === "admin"
+      ? `Make ${m.email || "this member"} an admin? Admins can approve minutes, invite people, schedule and cancel meetings and manage members.`
+      : self ? "Remove your own admin access? You will no longer be able to manage members, invites or settings."
+      : `Remove admin access from ${m.email || "this member"}? They stay in the company as a regular member.`;
+    if (!window.confirm(text)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("set_member_role", { p_org: org.id, p_user: m.user_id, p_role: role });
+    setBusy(false);
+    if (error) return fail(error);
+    notify(role === "admin" ? "Admin access granted." : "Admin access removed.");
+    await load();
+    if (self && reloadOrg) reloadOrg();      // our own permissions changed: reload them
+  };
+
   return (
     <>
       <h1 className="font-serif text-2xl mb-1" style={{ color: NAVY }}>Members</h1>
-      <p className="text-sm text-slate-500 mb-4">{members?.length ?? "…"} of {limitText(plan?.max_members)} members on the {plan?.name || ""} plan.</p>
+      <p className="text-sm text-slate-500 mb-4">{members?.length ?? "…"} of {limitText(plan?.max_members)} members on the {plan?.name || ""} plan{members ? ` · ${admins} admin${admins === 1 ? "" : "s"} (up to 5)` : ""}.</p>
 
       <Card title="Team" className="mb-4">
         {members === null ? <p className="text-sm text-slate-400">Loading…</p> : (
@@ -65,11 +82,14 @@ export default function Members() {
                     {stages.map((s) => <option key={s.position} value={s.position}>Approver: {s.name}</option>)}
                   </select>
                 ) : m.approval_stage ? <Chip tone="gold">Approver: {stages[m.approval_stage - 1]?.name}</Chip> : null}
+                {isAdmin && (m.role === "admin"
+                  ? <Button kind="soft" onClick={() => changeRole(m, "member")} disabled={busy || admins <= 1} title={admins <= 1 ? "A company must always have at least one admin" : ""}>Remove admin</Button>
+                  : <Button kind="soft" onClick={() => changeRole(m, "admin")} disabled={busy || admins >= 5} title={admins >= 5 ? "A company can have at most 5 admins" : ""}>Make admin</Button>)}
               </li>
             ))}
           </ul>
         )}
-        {isAdmin && <p className="text-[11px] text-slate-400 mt-3">Admins can decide at every stage. A member can only decide at the stage they are assigned to.</p>}
+        {isAdmin && <p className="text-[11px] text-slate-400 mt-3">Admins can decide at every stage, approve minutes, invite people and manage members. A company can have up to 5 admins and always keeps at least one. A member can only decide at the stage they are assigned to.</p>}
       </Card>
 
       {isAdmin && (

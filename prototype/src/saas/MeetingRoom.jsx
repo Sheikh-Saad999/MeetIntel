@@ -11,6 +11,7 @@ import SummaryPanel from "./meeting/SummaryPanel.jsx";
 import MinutesPanel from "./meeting/MinutesPanel.jsx";
 import MinutesProgress from "./meeting/MinutesProgress.jsx";
 import VideoPanel from "./meeting/VideoPanel.jsx";
+import { isOver } from "./meeting/minutesStatus.js";
 import { enoughToSummarize, saveMinutesText, toMinutes, EMPTY_MINUTES, MINUTES_COLS } from "./meeting/minutesFlow.js";
 
 const TABS = [["transcript", "Transcript"], ["summary", "AI summary"], ["minutes", "Minutes"], ["files", "Files"], ["video", "Video call"]];
@@ -208,6 +209,12 @@ export default function MeetingRoom({ meetingId, goTo }) {
         </Card>
       )}
 
+      {minutes.status === "none" && isOver(meeting) && flow.state === "idle" && !busyCapture && !finishOpen && (
+        <div className="rounded-2xl px-5 py-4 mb-4 flex items-center gap-3 flex-wrap" style={{ background: "#FBE9E7" }} role="alert">
+          <div className="flex-1 min-w-[12rem] text-sm" style={{ color: "#B23A2E" }}><b>This meeting has ended, but no minutes were recorded.</b> {lines.length ? "A transcript is on record: press Finish meeting and the AI will draft the minutes." : "Record or paste a transcript (or write the minutes yourself), then press Finish meeting."}</div>
+          <Button onClick={() => setFinishOpen(true)}>✓ Finish meeting</Button>
+        </div>
+      )}
       <MinutesProgress flow={flow} onRetry={() => prepareMinutes({ auto: false })} onDismiss={() => setFlow({ state: "idle" })} />
       {flow.state === "ready" && tab !== "minutes" && (
         <div className="rounded-2xl px-5 py-4 mb-4 flex items-center gap-3 flex-wrap" style={{ background: "#FFF8E5", border: `1px solid ${GOLD}` }}>

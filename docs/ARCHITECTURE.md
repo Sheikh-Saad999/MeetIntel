@@ -44,3 +44,7 @@ All of them use only the company's own records, cite their sources, and refuse t
 - `review_minutes(meeting, 'approve' | 'reopen', seen_at)`: approve needs an admin or the meeting's creator, and the caller passes the version they read (`seen_at`), so text edited by someone else meanwhile cannot be approved unseen. Reopen needs an admin or the approver. Every action is written to `minutes_events` (read-only for members).
 - Approved text is locked by the trigger: editing it raises an error until it is reopened.
 - Flow in the browser (`MeetingRoom.jsx`): when a recording or call ends and the last segment is transcribed, the transcript is saved and `prepareMinutes()` runs: AI summary (one AI action) then the minutes text (`minutesText`). Automatic runs are skipped for transcripts under 3 lines or 30 words and when a person has already written minutes. Nothing is approved automatically.
+
+## Admin roles (schema part 6, `schema_version()` = 6)
+- `set_member_role(org, user, 'admin' | 'member')` (SECURITY DEFINER, admins only). Members cannot change their own role (no update grant on `memberships`). It locks the admin rows, refuses to remove the last admin, and caps a company at 5 admins.
+- "Minutes missing" is computed in the browser (`meeting/minutesStatus.js`): a scheduled meeting that started more than 2 hours ago, within 30 days, with no minutes record. On an older database (no status column) nothing is flagged.

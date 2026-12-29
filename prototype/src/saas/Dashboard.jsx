@@ -1,3 +1,4 @@
+import { missingMinutes } from "./meeting/minutesStatus.js";
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
@@ -34,9 +35,9 @@ export default function Dashboard({ goTo }) {
         supabase.from("action_items").select("id, title, status, due_date, owner_user_id").eq("org_id", org.id).limit(1000),
         supabase.from("approval_decisions").select("item_id, action, decided_at, stage_position").eq("org_id", org.id).limit(3000),
         supabase.from("documents").select("id", { count: "exact", head: true }).eq("org_id", org.id),
-        supabase.from("meeting_records").select("meeting_id").eq("org_id", org.id).eq("minutes_status", "draft").limit(200),   // errors (older database) just mean none
+        supabase.from("meeting_records").select("meeting_id, minutes_status").eq("org_id", org.id).neq("minutes_status", "none").limit(1000),   // an older database errors: then nothing is flagged
       ]);
-      setD({ meetings: m.data || [], items: a.data || [], actions: f.data || [], decisions: dec.data || [], docs: doc.count ?? 0, drafts: mins.data || [] });
+      setD({ meetings: m.data || [], items: a.data || [], actions: f.data || [], decisions: dec.data || [], docs: doc.count ?? 0, minutes: mins.error ? null : Object.fromEntries((mins.data || []).map((r) => [r.meeting_id, r.minutes_status])) });
     })();
   }, [org.id]);
 
@@ -65,8 +66,10 @@ export default function Dashboard({ goTo }) {
     <li className="flex items-center gap-3 py-2"><span aria-hidden>{icon}</span><span className="text-sm flex-1" style={{ color: hot ? "#B23A2E" : "#334155" }}>{text}</span><Button kind="soft" onClick={() => (Array.isArray(to) ? goTo(...to) : goTo(to))}>{cta}</Button></li>
   );
   // minutes drafts that this person is allowed to approve (an admin, or the person who scheduled the meeting)
-  const myDrafts = d.drafts.map((r) => d.meetings.find((x) => x.id === r.meeting_id)).filter((x) => x && (isAdmin || x.created_by === me.userId));
-  const nothing = !mineToApprove.length && !myTasks.length && !soon.length && !myDrafts.length;
+  const canAct = (x) => isAdmin || x.created_by === me.userId;
+  const myDrafts = d.meetings.filter((x) => d.minutes?.[x.id] === "draft" && canAct(x));
+  const noMinutes = missingMinutes(d.meetings, d.minutes).filter(canAct).sort((a, b) => b.scheduled_at.localeCompare(a.scheduled_at));
+  const nothing = !mineToApprove.length && !myTasks.length && !soon.length && !myDrafts.length && !noMinutes.length;
 
   return (
     <div className="space-y-4 mb-4">
@@ -75,6 +78,7 @@ export default function Dashboard({ goTo }) {
           <ul className="divide-y divide-slate-100">
             {mineToApprove.length > 0 && <Row icon="⏳" text={`${mineToApprove.length} agenda item${mineToApprove.length > 1 ? "s" : ""} waiting for your approval`} cta="Review" to="approvals" hot />}
             {myDrafts.length > 0 && <Row icon="📝" text={myDrafts.length === 1 ? `The minutes of “${myDrafts[0].title}” are waiting for your review` : `${myDrafts.length} sets of minutes are waiting for your review`} cta={myDrafts.length === 1 ? "Review" : "Meetings"} to={myDrafts.length === 1 ? ["meeting", myDrafts[0].id] : "meetings"} hot />}
+            {noMinutes.length > 0 && <Row icon="⚠️" text={noMinutes.length === 1 ? `“${noMinutes[0].title}” has ended but no minutes were recorded` : `${noMinutes.length} meetings have ended but have no minutes yet`} cta={noMinutes.length === 1 ? "Prepare minutes" : "Meetings"} to={noMinutes.length === 1 ? ["meeting", noMinutes[0].id] : "meetings"} hot />}
             {myTasks.length > 0 && <Row icon="✅" text={`${myTasks.length} follow-up${myTasks.length > 1 ? "s" : ""} assigned to you${myLate ? `, ${myLate} overdue` : ""}`} cta="Open" to="followups" hot={myLate > 0} />}
             {soon.length > 0 && <Row icon="📅" text={`${soon.length} meeting${soon.length > 1 ? "s" : ""} in the next 7 days, the next one is “${soon[0].title}” (${fmtDateTime(soon[0].scheduled_at)})`} cta="Meetings" to="meetings" />}
           </ul>
