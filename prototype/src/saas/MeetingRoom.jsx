@@ -29,11 +29,15 @@ export default function MeetingRoom({ meetingId, goTo }) {
 
   useEffect(() => {
     (async () => {
-      const [m, r, f] = await Promise.all([
+      let [m, r, f] = await Promise.all([
         supabase.from("meetings").select("*").eq("id", meetingId).maybeSingle(),
         supabase.from("meeting_records").select("transcript, summary, minutes, minutes_updated_at").eq("meeting_id", meetingId).maybeSingle(),
         supabase.from("documents").select("id", { count: "exact", head: true }).eq("meeting_id", meetingId),
       ]);
+      if (r.error) {                                        // e.g. the minutes columns are missing: still load the transcript and summary
+        fail(r.error);
+        r = await supabase.from("meeting_records").select("transcript, summary").eq("meeting_id", meetingId).maybeSingle();
+      }
       setMeeting(m.data || null);
       const t = Array.isArray(r.data?.transcript) ? r.data.transcript : [];
       setLines(t); setSaved(JSON.stringify(t));

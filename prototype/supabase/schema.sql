@@ -878,3 +878,12 @@ end $$;
 
 grant insert (minutes) on public.meeting_records to authenticated;
 grant update (minutes) on public.meeting_records to authenticated;
+
+
+-- =====================================================================
+-- Version marker: the app reads this to tell whether the latest update has been applied.
+-- Raise the number whenever a new PART is added (and the same number in src/saas/Workspace.jsx).
+-- =====================================================================
+create or replace function public.schema_version()
+returns int language sql immutable as $$ select 4 $$;
+grant execute on function public.schema_version() to anon, authenticated;

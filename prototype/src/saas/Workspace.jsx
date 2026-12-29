@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "./supabase.js";
 import { WorkspaceCtx } from "./context.jsx";
-import { NAVY, GOLD, OrgAvatar, ToastProvider, Button } from "./ui.jsx";
+import { NAVY, GOLD, OrgAvatar, ToastProvider, ToastReset, Button } from "./ui.jsx";
 import Overview from "./Overview.jsx";
 import Meetings from "./Meetings.jsx";
 import Agenda from "./Agenda.jsx";
@@ -16,6 +16,8 @@ import DecisionSupport from "./DecisionSupport.jsx";
 import AssistantDock from "./AssistantDock.jsx";
 import { useGuide } from "./guide.js";
 import { GuideBar, GuideDrawer, WelcomeModal } from "./GuideUI.jsx";
+
+const REQUIRED_SCHEMA = 4;   // must match schema_version() at the end of supabase/schema.sql
 
 const NAV = [
   ["overview", "Overview"],
@@ -68,7 +70,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
   useEffect(() => { loadCore(); }, [loadCore, org.plan_id]);
 
   useEffect(() => {
-    supabase.rpc("ai_usage_status", { p_org: org.id }).then(({ error }) => setDbOutdated(!!error && /function|schema cache|does not exist|PGRST20|42883/i.test(`${error.message} ${error.code || ""}`)));
+    supabase.rpc("schema_version").then(({ data, error }) => setDbOutdated(!!error || Number(data) < REQUIRED_SCHEMA));   // a missing function also means the update was never applied
   }, [org.id]);
 
   const guide = useGuide(org, core.departments.length, core.memberCount);
@@ -102,6 +104,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
   return (
     <ToastProvider>
       <WorkspaceCtx.Provider value={value}>
+        <ToastReset page={view.page} />
         <div className="min-h-screen md:flex" style={{ background: "#FBF7F2" }}>
           <aside className="md:w-60 md:min-h-screen bg-white border-b md:border-b-0 md:border-r border-slate-100 md:flex md:flex-col">
             <div className="flex items-center gap-3 px-4 py-4">
@@ -140,7 +143,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
           <main className="flex-1 min-w-0 px-4 md:px-8 py-6 max-w-5xl">
             {dbOutdated && (
               <div role="alert" className="mb-4 rounded-xl px-4 py-3 text-sm" style={{ background: "#FFF4D6", color: "#7A5B00" }}>
-                A database update is pending, so AI, transcripts and files will not work yet. Open Supabase → SQL Editor and run the latest <b>schema.sql</b> once, then refresh this page.
+                A database update is pending, so some pages (Follow-ups, Minutes, AI, files) will show errors until it is applied. Open Supabase → SQL Editor, paste the <b>whole</b> latest <b>schema.sql</b>, press Run, then refresh this page.
               </div>
             )}
             {guide.ready && !guideOff && <GuideBar guide={guide} page={page} goTo={goTo} onOpen={() => setDrawer(true)} celebrate={celebrate} />}

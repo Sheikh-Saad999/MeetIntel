@@ -89,7 +89,16 @@ export function Chip({ tone = "slate", children }) {
 }
 
 // ---- Toast: success messages fade by themselves; errors stay until dismissed ----
-const ToastCtx = React.createContext({ notify: () => {}, fail: () => {} });
+const ToastCtx = React.createContext({ notify: () => {}, fail: () => {}, clear: () => {} });
+
+// Database errors about a missing table / column / function mean the SQL update was not applied; say so plainly.
+export function friendlyError(e) {
+  const m = typeof e === "string" ? e : e?.message || "Something went wrong.";
+  if (/schema cache|does not exist|could not find the (table|function|column)|PGRST20[25]|42703|42P01/i.test(m)) {
+    return "The database is missing a recent update, so this part cannot work yet. Ask the administrator to run the latest schema.sql in Supabase (SQL Editor).";
+  }
+  return m;
+}
 export const useToast = () => React.useContext(ToastCtx);
 
 export function ToastProvider({ children }) {
@@ -102,7 +111,8 @@ export function ToastProvider({ children }) {
   const value = React.useMemo(
     () => ({
       notify: (text) => { setT({ kind: "ok", text }); window.dispatchEvent(new Event("mi:progress")); },
-      fail: (e) => setT({ kind: "error", text: typeof e === "string" ? e : e?.message || "Something went wrong." }),
+      fail: (e) => setT({ kind: "error", text: friendlyError(e) }),
+      clear: () => setT(null),
     }),
     []
   );
@@ -180,4 +190,11 @@ export function UsageMeter({ usage, showMinutes = false }) {
       {showMinutes && <Bar label="Live transcription" used={Math.round(usage.seconds_used / 60)} limit={usage.seconds_limit == null ? null : Math.round(usage.seconds_limit / 60)} unit=" min" />}
     </div>
   );
+}
+
+// Placed inside the provider: errors belong to the page where they happened, so clear them when the page changes.
+export function ToastReset({ page }) {
+  const { clear } = useToast();
+  React.useEffect(() => { clear(); }, [page]);
+  return null;
 }
