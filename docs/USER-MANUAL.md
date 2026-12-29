@@ -34,6 +34,16 @@
 - **Minutes missing:** a meeting that has ended (two hours after its start time, not cancelled, within the last 30 days) with no minutes shows a red *Minutes missing* chip on the Meetings list, a line under "Needs your attention" on the Overview (for admins and for the person who scheduled it), and a red banner on the meeting with a **Finish meeting** button.
 - **Several admins:** on the Members page an admin can press **Make admin** or **Remove admin**. A company can have up to 5 admins and always keeps at least one. Admins can approve minutes, invite people, schedule and cancel meetings, and manage members.
 
+## E-mail to everyone, in one click
+- **Approved minutes:** once minutes are approved, the admin or the person who scheduled the meeting presses **E-mail the approved minutes to everyone**. One message goes to every member, with the approver's name. Draft minutes can never be e-mailed.
+- **Meeting notice:** on an upcoming meeting, **✉ Notify everyone** sends the date, time, mode and chair with a link.
+- **Invitations:** Members → *Invite people by e-mail*: paste up to 10 addresses and press **Send**. Each person gets their own one-time link; failed addresses are listed.
+- Each message can carry a short note. Replies go to the person who pressed the button. A company can send up to 200 e-mails per day.
+- **Setup (admin, once, free):** Settings → *E-mail notifications* shows the steps: a Gmail account with an App password, saved in Vercel as `GMAIL_USER` and `GMAIL_APP_PASSWORD`. *Send me a test e-mail* checks it.
+
+## Plans and pricing
+Open **Plans and billing**. Free ($0): 3 departments, 5 members, 20 AI actions and 60 transcription minutes a month. Pro ($49 a month, about PKR 13,700; $490 a year, 2 months free): 10 departments, 25 members, 500 AI actions, 1,200 minutes. Enterprise (from $199 a month, custom quote): unlimited departments and members, custom limits, onboarding. To upgrade an admin chooses a plan, reviews the order (dollars and rupees), and confirms. **Payment is a demo**: nothing is charged and the plan switches on directly; the live product will take payment first (bank transfer or invoice, JazzCash or Easypaisa, later cards).
+
 ## Good to know
 - The AI only uses your company's own records and always shows its sources.
 - Do not upload confidential documents while the AI runs on a free-tier key.

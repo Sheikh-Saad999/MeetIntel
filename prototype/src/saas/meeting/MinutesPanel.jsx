@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "../supabase.js";
 import { minutesText } from "../aiClient.js";
 import { saveMinutesText, reviewMinutes, parseActionItems, addActionItems } from "./minutesFlow.js";
+import EmailBlast from "../EmailBlast.jsx";
 import { Card, Button, Chip, useToast, fmtDateTime, inputCls, NAVY, GOLD } from "../ui.jsx";
 
 const GREEN = "#2E7D5B";
@@ -172,6 +173,13 @@ export default function MinutesPanel({ orgId, meeting, lines, summary, minutes, 
         {hasText && <Button kind="soft" onClick={print}>Print / save as PDF</Button>}
         {dirty && <span className="text-[11px] text-amber-700">Unsaved changes</span>}
       </div>
+
+      {approved && canApprove && (
+        <div className="mt-5 pt-4 border-t border-slate-100">
+          <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-2">Share</div>
+          <EmailBlast orgId={orgId} kind="minutes" meetingId={meeting.id} button="✉ E-mail the approved minutes to everyone" title="E-mail the approved minutes" description="Everyone in the company receives the approved minutes, with the approver's name." />
+        </div>
+      )}
 
       {history.length > 0 && (
         <div className="mt-5 pt-3 border-t border-slate-100">

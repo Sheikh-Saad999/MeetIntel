@@ -1033,9 +1033,57 @@ grant execute on function public.set_member_role(uuid, uuid, text) to authentica
 
 
 -- =====================================================================
+-- PART 7: e-mail to everyone with one click (a log that also enforces a daily limit)
+-- =====================================================================
+create table if not exists public.email_log (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references public.organizations(id) on delete cascade,
+  kind text not null check (kind in ('minutes', 'meeting', 'invites')),
+  recipients int not null check (recipients > 0),
+  meeting_id uuid,
+  sent_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists email_log_org_day_idx on public.email_log (org_id, created_at);
+alter table public.email_log enable row level security;
+drop policy if exists email_log_read on public.email_log;
+create policy email_log_read on public.email_log for select to authenticated using (public.is_admin(org_id));
+grant select on public.email_log to authenticated;
+
+-- Called by the server before it sends. Refuses people who may not send this kind of e-mail, and more than
+-- 200 recipients per company per day (so the shared sender account cannot be abused). Returns how many are left today.
+create or replace function public.log_email(p_org uuid, p_kind text, p_count int, p_meeting uuid default null)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_used int; v_owner uuid;
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.' using errcode = '28000'; end if;
+  if not public.is_member(p_org) then raise exception 'You are not a member of this company.' using errcode = '42501'; end if;
+  if p_kind not in ('minutes', 'meeting', 'invites') then raise exception 'Unknown kind of e-mail.' using errcode = 'check_violation'; end if;
+  if p_count is null or p_count < 1 or p_count > 100 then raise exception 'There is nobody to send this to.' using errcode = 'check_violation'; end if;
+  if p_kind = 'invites' then
+    if not public.is_admin(p_org) then raise exception 'Only an admin can e-mail invitations.' using errcode = '42501'; end if;
+  else
+    select created_by into v_owner from public.meetings where id = p_meeting and org_id = p_org;
+    if not found then raise exception 'That meeting could not be found.' using errcode = 'P0002'; end if;
+    if not (public.is_admin(p_org) or v_owner = auth.uid()) then
+      raise exception 'Only an admin or the person who scheduled the meeting can e-mail everyone about it.' using errcode = '42501';
+    end if;
+  end if;
+  select coalesce(sum(recipients), 0) into v_used from public.email_log where org_id = p_org and created_at > now() - interval '24 hours';
+  if v_used + p_count > 200 then
+    raise exception 'Daily e-mail limit reached (200 recipients per company per day). Try again tomorrow.' using errcode = 'check_violation';
+  end if;
+  insert into public.email_log (org_id, kind, recipients, meeting_id, sent_by) values (p_org, p_kind, p_count, p_meeting, auth.uid());
+  return 200 - v_used - p_count;
+end $$;
+revoke all on function public.log_email(uuid, text, int, uuid) from public, anon;
+grant execute on function public.log_email(uuid, text, int, uuid) to authenticated;
+
+
+-- =====================================================================
 -- Version marker: the app reads this to tell whether the latest update has been applied.
 -- Raise the number whenever a new PART is added (and the same number in src/saas/Workspace.jsx).
 -- =====================================================================
 create or replace function public.schema_version()
-returns int language sql immutable as $$ select 6 $$;
+returns int language sql immutable as $$ select 7 $$;
 grant execute on function public.schema_version() to anon, authenticated;

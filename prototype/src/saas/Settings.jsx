@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, uploadLogo, checkLogo } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
-import { Card, Button, Field, inputCls, useToast, NAVY, limitText, UsageMeter } from "./ui.jsx";
+import EmailSetup from "./EmailSetup.jsx";
+import { Card, Button, Chip, Field, inputCls, useToast, NAVY, limitText, UsageMeter } from "./ui.jsx";
 import { useAiUsage } from "./aiClient.js";
 
 const MAX_STAGES = 5;
 
-export default function Settings() {
+export default function Settings({ goTo }) {
   const { org, isAdmin, plan, plans, departments, stages, memberCount, reloadCore, reloadOrg } = useWorkspace();
   const { notify, fail } = useToast();
   const [busy, setBusy] = useState(false);
@@ -104,14 +105,10 @@ export default function Settings() {
             <div>Members: <b>{memberCount ?? "…"}</b> / {limitText(plan?.max_members)}</div>
           </div>
           <div className="mb-4"><UsageMeter usage={usage} showMinutes /></div>
-          {isAdmin && (
-            <div className="flex flex-wrap gap-2">
-              {plans.map((p) => (
-                <Button key={p.id} kind={p.id === org.plan_id ? "primary" : "soft"} disabled={busy || p.id === org.plan_id} onClick={() => switchPlan(p.id)}>{p.name}</Button>
-              ))}
-            </div>
-          )}
-          <p className="text-[11px] text-slate-400 mt-2">Payment is simulated in this demo.</p>
+          <div className="flex items-center gap-3 flex-wrap">
+            <Chip tone="brand">{plan?.name} plan</Chip>
+            <Button kind="soft" onClick={() => goTo("billing")}>See plans and pricing →</Button>
+          </div>
         </Card>
 
         <Card title="Departments">
@@ -176,6 +173,8 @@ export default function Settings() {
             </div>
           )}
         </Card>
+
+        {isAdmin && <EmailSetup orgId={org.id} />}
       </div>
     </>
   );

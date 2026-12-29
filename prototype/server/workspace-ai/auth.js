@@ -80,6 +80,6 @@ export function op(fn) {
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
     const body = req.body || {};
     const ctx = await authenticate(req, body.orgId);
-    return fn(ctx, body, res);
+    return fn(ctx, body, res, req);
   };
 }

@@ -9,6 +9,7 @@ import FilesPanel from "./meeting/FilesPanel.jsx";
 import TranscriptPanel from "./meeting/TranscriptPanel.jsx";
 import SummaryPanel from "./meeting/SummaryPanel.jsx";
 import MinutesPanel from "./meeting/MinutesPanel.jsx";
+import EmailBlast from "./EmailBlast.jsx";
 import MinutesProgress from "./meeting/MinutesProgress.jsx";
 import VideoPanel from "./meeting/VideoPanel.jsx";
 import { isOver } from "./meeting/minutesStatus.js";
@@ -30,6 +31,7 @@ export default function MeetingRoom({ meetingId, goTo }) {
   const [language, setLanguage] = useState("en");
   const [flow, setFlow] = useState({ state: "idle" });      // the automatic minutes pipeline: idle | running | ready | error
   const [finishOpen, setFinishOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fileCount, setFileCount] = useState(null);
 
@@ -187,10 +189,14 @@ export default function MeetingRoom({ meetingId, goTo }) {
         </div>
         <div className="flex gap-2 flex-wrap">
           {!approved && <Button onClick={() => setFinishOpen(!finishOpen)} disabled={flow.state === "running"}>✓ Finish meeting</Button>}
+          {canApprove && meeting.status !== "cancelled" && !isOver(meeting) && <Button kind="soft" onClick={() => setNotifyOpen(!notifyOpen)}>✉ Notify everyone</Button>}
           <Button kind="soft" onClick={() => goTo("ask")}>Ask AI about all meetings →</Button>
         </div>
       </div>
 
+      {notifyOpen && canApprove && (
+        <div className="mb-4"><EmailBlast autoOpen orgId={org.id} kind="meeting" meetingId={meetingId} button="Notify" title="E-mail the meeting details to everyone" description="Date, time, mode and chair, with a link to open the meeting." onSent={() => setNotifyOpen(false)} /></div>
+      )}
       {finishOpen && !approved && (
         <Card title="Finish this meeting" className="mb-4">
           <p className="text-sm text-slate-600">The AI will read everything recorded for this meeting and prepare the <b>summary</b> and a draft of the <b>minutes</b>. Nothing becomes official until a person reviews and approves it.</p>

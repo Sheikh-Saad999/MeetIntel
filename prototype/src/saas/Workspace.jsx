@@ -13,11 +13,12 @@ import AskAI from "./AskAI.jsx";
 import FollowUps from "./FollowUps.jsx";
 import Archive from "./Archive.jsx";
 import DecisionSupport from "./DecisionSupport.jsx";
+import Billing from "./Billing.jsx";
 import AssistantDock from "./AssistantDock.jsx";
 import { useGuide } from "./guide.js";
 import { GuideBar, GuideDrawer, WelcomeModal } from "./GuideUI.jsx";
 
-const REQUIRED_SCHEMA = 6;   // must match schema_version() at the end of supabase/schema.sql
+const REQUIRED_SCHEMA = 7;   // must match schema_version() at the end of supabase/schema.sql
 
 const NAV = [
   ["overview", "Overview"],
@@ -29,9 +30,10 @@ const NAV = [
   ["decision", "Decision support"],
   ["ask", "✨ Ask AI"],
   ["members", "Members"],
+  ["billing", "Plans & billing"],
   ["settings", "Settings"],
 ];
-const PAGES = { overview: Overview, meetings: Meetings, agenda: Agenda, approvals: Approvals, ask: AskAI, followups: FollowUps, archive: Archive, decision: DecisionSupport, members: Members, settings: Settings, meeting: MeetingRoom };
+const PAGES = { overview: Overview, meetings: Meetings, agenda: Agenda, approvals: Approvals, ask: AskAI, followups: FollowUps, archive: Archive, decision: DecisionSupport, members: Members, billing: Billing, settings: Settings, meeting: MeetingRoom };
 
 export default function Workspace({ membership, userId, onChange, onSignOut, onOpenDemo }) {
   const org = membership.organizations;

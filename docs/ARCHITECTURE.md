@@ -48,3 +48,8 @@ All of them use only the company's own records, cite their sources, and refuse t
 ## Admin roles (schema part 6, `schema_version()` = 6)
 - `set_member_role(org, user, 'admin' | 'member')` (SECURITY DEFINER, admins only). Members cannot change their own role (no update grant on `memberships`). It locks the admin rows, refuses to remove the last admin, and caps a company at 5 admins.
 - "Minutes missing" is computed in the browser (`meeting/minutesStatus.js`): a scheduled meeting that started more than 2 hours ago, within 30 days, with no minutes record. On an older database (no status column) nothing is flagged.
+
+## E-mail (schema part 7, `schema_version()` = 7)
+- `POST /api/workspace-ai?op=email` (kinds `minutes`, `meeting`, `invites`, `test`) and `op=email-status`, inside the existing dispatcher (Vercel Hobby allows 12 functions). Mail goes out through Gmail SMTP (`nodemailer`), configured by `GMAIL_USER` and `GMAIL_APP_PASSWORD`; optional `APP_URL` sets the link in the mails.
+- Safety: the server uses the caller's own token. Minutes and notices go only to the company's members (one BCC message); minutes must be approved; invitations are admin-only, 10 per request, each with its own code from `create_invite`. `log_email()` (SECURITY DEFINER) decides who may send, records every send in `email_log` and refuses more than 200 recipients per company per rolling 24 hours.
+- Pricing page (`Billing.jsx`) reads limits and USD prices from the `plans` table; rupee amounts use a fixed display rate. Plan changes use `change_plan` (payment is simulated).
