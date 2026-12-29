@@ -12,7 +12,7 @@
 - **Meeting room** tabs:
   - *Transcript*: start live transcription (speak English, Urdu or Roman Urdu), or paste notes.
   - *AI summary*: generate the overview, decisions, action items, concerns and tone; add action items to Follow-ups.
-  - *Minutes*: edit and save the official minutes; copy or print them.
+  - *Minutes*: the AI drafts the minutes when the meeting ends, a person reviews and approves them (see below); copy or print them.
   - *Files*: drop Word, Excel, PDF, CSV, text or image files. The AI reads each one.
   - *Video call*: start a call and share the invite link; everyone's voice is transcribed under their name.
 - **Follow-ups**: every action item with owner, due date and status. Click a status to move it forward.
@@ -21,6 +21,14 @@
 - **Ask AI**: ask anything about past meetings, minutes and files, in English or Roman Urdu. The ✨ button at the bottom right works on every page.
 - **Members**: create invite links; assign who approves at which stage.
 - **Settings**: plan and usage, departments, approval chain, company profile.
+
+## Minutes: the AI drafts, a person approves
+1. **Finish the meeting.** Stop the recording or the video call (or press **✓ Finish meeting**). The transcript is saved, then the AI writes the summary and a draft of the minutes by itself. A very short recording is skipped so that no AI request is wasted, and minutes that a person already wrote are never overwritten.
+2. **Review.** The Minutes tab shows an **AI draft** banner. Read it and correct anything that is wrong. You can also regenerate it.
+3. **Approve.** An admin, or the person who scheduled the meeting, presses **Approve minutes**. Optionally the action items in the approved text are added to Follow-ups. The minutes are now the **official record** and are locked; the approver's name and time are stored.
+4. **Reopen** (admin or the approver) if a correction is needed; the minutes become a draft again. The history under the minutes lists every approval and reopening.
+- Awaiting minutes show on the Overview ("Needs your attention") and as a chip on the Meetings list.
+- If two people edit at once, approving is refused until the approver reloads and reads the latest text.
 
 ## Good to know
 - The AI only uses your company's own records and always shows its sources.

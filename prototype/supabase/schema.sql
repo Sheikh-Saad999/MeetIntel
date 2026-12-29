@@ -881,9 +881,133 @@ grant update (minutes) on public.meeting_records to authenticated;
 
 
 -- =====================================================================
+-- PART 5: minutes review (AI drafts the minutes, a person approves them)
+-- =====================================================================
+alter table public.meeting_records add column if not exists minutes_status text not null default 'none';
+alter table public.meeting_records add column if not exists minutes_source text;
+alter table public.meeting_records add column if not exists minutes_approved_by uuid references auth.users(id) on delete set null;
+alter table public.meeting_records add column if not exists minutes_approved_by_name text;
+alter table public.meeting_records add column if not exists minutes_approved_at timestamptz;
+do $$ begin
+  alter table public.meeting_records add constraint meeting_records_minutes_status_chk check (minutes_status in ('none', 'draft', 'approved'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.meeting_records add constraint meeting_records_minutes_source_chk check (minutes_source is null or minutes_source in ('ai', 'manual'));
+exception when duplicate_object then null; end $$;
+
+-- minutes written before this update count as drafts waiting for review
+update public.meeting_records set minutes_status = 'draft', minutes_source = coalesce(minutes_source, 'manual')
+ where minutes_status = 'none' and btrim(coalesce(minutes, '')) <> '';
+
+-- The status can only be changed by the trigger (when the text changes) and by review_minutes() below,
+-- never directly by the browser: there is no column grant for it.
+create or replace function public.meeting_records_before_write()
+returns trigger language plpgsql as $$
+begin
+  new.transcript_text := case when jsonb_typeof(new.transcript) = 'array' then coalesce((
+    select string_agg(coalesce(e->>'speaker', '') || ': ' || coalesce(nullif(e->>'english', ''), e->>'original', ''), E'\n' order by ord)
+    from jsonb_array_elements(case when jsonb_typeof(new.transcript) = 'array' then new.transcript else '[]'::jsonb end) with ordinality as t(e, ord)
+  ), '') else '' end;
+  if tg_op = 'INSERT' then
+    new.minutes_status := 'none'; new.minutes_approved_by := null; new.minutes_approved_by_name := null; new.minutes_approved_at := null;
+    if btrim(coalesce(new.minutes, '')) <> '' then
+      new.minutes_updated_at := now(); new.minutes_status := 'draft'; new.minutes_source := coalesce(new.minutes_source, 'manual');
+    else
+      new.minutes_source := null;
+    end if;
+  elsif new.minutes is distinct from old.minutes then
+    if old.minutes_status = 'approved' then
+      raise exception 'These minutes are approved and locked. Reopen them to make changes.' using errcode = 'check_violation';
+    end if;
+    new.minutes_updated_at := now();
+    new.minutes_status := case when btrim(coalesce(new.minutes, '')) = '' then 'none' else 'draft' end;
+    if new.minutes_status = 'none' then new.minutes_source := null; else new.minutes_source := coalesce(new.minutes_source, old.minutes_source, 'manual'); end if;
+  else
+    -- no text change: the status and approval fields can only move through review_minutes()
+    if current_setting('mi.review', true) is distinct from 'on' then
+      new.minutes_status := old.minutes_status; new.minutes_approved_by := old.minutes_approved_by;
+      new.minutes_approved_by_name := old.minutes_approved_by_name; new.minutes_approved_at := old.minutes_approved_at;
+    end if;
+  end if;
+  new.updated_at := now();
+  new.updated_by := auth.uid();
+  return new;
+end $$;
+
+-- who approved or reopened the minutes, and when
+create table if not exists public.minutes_events (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references public.organizations(id) on delete cascade,
+  meeting_id uuid not null,
+  action text not null check (action in ('approved', 'reopened')),
+  actor uuid references auth.users(id) on delete set null,
+  actor_name text,
+  at timestamptz not null default now(),
+  foreign key (meeting_id, org_id) references public.meetings (id, org_id) on delete cascade
+);
+create index if not exists minutes_events_meeting_idx on public.minutes_events (meeting_id, at);
+alter table public.minutes_events enable row level security;
+drop policy if exists minutes_events_read on public.minutes_events;
+create policy minutes_events_read on public.minutes_events for select to authenticated using (public.is_member(org_id));
+grant select on public.minutes_events to authenticated;
+
+-- Approve or reopen the minutes of a meeting.
+--  approve: an admin, or the person who scheduled the meeting. The reviewer passes the version they read,
+--           so minutes edited by someone else in the meantime cannot be approved unseen.
+--  reopen : an admin, or the person who approved them.
+create or replace function public.review_minutes(p_meeting uuid, p_action text, p_seen_at timestamptz default null)
+returns public.meeting_records language plpgsql security definer set search_path = public as $$
+declare
+  rec public.meeting_records;
+  owner uuid;
+  who text;
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.' using errcode = '28000'; end if;
+  select * into rec from public.meeting_records where meeting_id = p_meeting for update;
+  if not found or not public.is_member(rec.org_id) then raise exception 'These minutes could not be found.' using errcode = 'P0002'; end if;
+  select created_by into owner from public.meetings where id = p_meeting and org_id = rec.org_id;
+  select coalesce(nullif(btrim(email), ''), 'a member') into who from public.memberships where org_id = rec.org_id and user_id = auth.uid();
+  perform set_config('mi.review', 'on', true);
+
+  if p_action = 'approve' then
+    if not (public.is_admin(rec.org_id) or owner = auth.uid()) then
+      raise exception 'Only an admin or the person who scheduled the meeting can approve the minutes.' using errcode = '42501';
+    end if;
+    if rec.minutes_status = 'approved' then raise exception 'These minutes are already approved.' using errcode = 'check_violation'; end if;
+    if btrim(coalesce(rec.minutes, '')) = '' then raise exception 'There are no minutes to approve yet.' using errcode = 'check_violation'; end if;
+    if p_seen_at is not null and rec.minutes_updated_at is not null and abs(extract(epoch from (rec.minutes_updated_at - p_seen_at))) > 0.001 then
+      raise exception 'The minutes changed after you opened them. Reload the page and review the latest version.' using errcode = 'check_violation';
+    end if;
+    update public.meeting_records set minutes_status = 'approved', minutes_approved_by = auth.uid(), minutes_approved_by_name = who, minutes_approved_at = now()
+     where meeting_id = p_meeting returning * into rec;
+    insert into public.minutes_events (org_id, meeting_id, action, actor, actor_name) values (rec.org_id, p_meeting, 'approved', auth.uid(), who);
+  elsif p_action = 'reopen' then
+    if not (public.is_admin(rec.org_id) or rec.minutes_approved_by = auth.uid()) then
+      raise exception 'Only an admin or the person who approved the minutes can reopen them.' using errcode = '42501';
+    end if;
+    if rec.minutes_status <> 'approved' then raise exception 'These minutes are not approved.' using errcode = 'check_violation'; end if;
+    update public.meeting_records set minutes_status = 'draft', minutes_approved_by = null, minutes_approved_by_name = null, minutes_approved_at = null
+     where meeting_id = p_meeting returning * into rec;
+    insert into public.minutes_events (org_id, meeting_id, action, actor, actor_name) values (rec.org_id, p_meeting, 'reopened', auth.uid(), who);
+  else
+    raise exception 'Unknown action.' using errcode = 'check_violation';
+  end if;
+  return rec;
+end $$;
+revoke all on function public.review_minutes(uuid, text, timestamptz) from public, anon;
+grant execute on function public.review_minutes(uuid, text, timestamptz) to authenticated;
+
+-- the browser may say whether the text came from the AI or was typed (informational only)
+-- inserts: only these columns (an earlier part granted the whole table)
+revoke insert on public.meeting_records from authenticated;
+grant insert (meeting_id, org_id, transcript, summary, summary_at, minutes, minutes_source) on public.meeting_records to authenticated;
+grant update (minutes_source) on public.meeting_records to authenticated;
+
+
+-- =====================================================================
 -- Version marker: the app reads this to tell whether the latest update has been applied.
 -- Raise the number whenever a new PART is added (and the same number in src/saas/Workspace.jsx).
 -- =====================================================================
 create or replace function public.schema_version()
-returns int language sql immutable as $$ select 4 $$;
+returns int language sql immutable as $$ select 5 $$;
 grant execute on function public.schema_version() to anon, authenticated;

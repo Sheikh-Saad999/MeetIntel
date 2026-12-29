@@ -10,6 +10,7 @@ export default function Meetings({ goTo }) {
   const { org, isAdmin, me, departments } = useWorkspace();
   const { notify, fail } = useToast();
   const [rows, setRows] = useState(null);
+  const [mins, setMins] = useState({});      // meeting id -> minutes status (draft / approved)
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,6 +21,8 @@ export default function Meetings({ goTo }) {
     const { data, error } = await supabase.from("meetings").select("*").eq("org_id", org.id).order("scheduled_at", { ascending: true });
     if (error) return fail(error);
     setRows(data);
+    const r = await supabase.from("meeting_records").select("meeting_id, minutes_status").eq("org_id", org.id).neq("minutes_status", "none");   // an older database has no status: just no chips
+    if (!r.error) setMins(Object.fromEntries((r.data || []).map((x) => [x.meeting_id, x.minutes_status])));
   };
   useEffect(() => { load(); }, [org.id]);
 
@@ -71,6 +74,8 @@ export default function Meetings({ goTo }) {
           <Chip tone="brand">{deptName(m.department_id) || "Whole organization"}</Chip>
           <Chip>{m.mode}</Chip>
           {m.status === "cancelled" && <Chip tone="red">Cancelled</Chip>}
+          {mins[m.id] === "approved" && <Chip tone="green">Minutes approved</Chip>}
+          {mins[m.id] === "draft" && <Chip tone="gold">Minutes awaiting review</Chip>}
         </div>
       </div>
       <div className="flex flex-col items-end gap-1.5 shrink-0">

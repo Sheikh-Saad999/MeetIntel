@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { supabase } from "../supabase.js";
 import { callAI, participation, minutesText } from "../aiClient.js";
+import { addActionItems } from "./minutesFlow.js";
 import { useAsk } from "../useAsk.js";
 import { Card, Chip, Button, useToast, NAVY, GOLD, UsageMeter, inputCls } from "../ui.jsx";
 
@@ -41,9 +42,8 @@ function AskThis({ orgId, meetingId, reloadUsage }) {
   );
 }
 
-export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary, ensureSaved, usage, reloadUsage }) {
+export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary, language, onLanguage, ensureSaved, usage, reloadUsage }) {
   const { notify, fail } = useToast();
-  const [language, setLanguage] = useState(summary?.language || "en");
   const [busy, setBusy] = useState(false);
 
   const generate = async () => {
@@ -68,16 +68,9 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
   const addActions = async () => {
     setAdding(true);
     try {
-      const have = await supabase.from("action_items").select("title").eq("meeting_id", meeting.id);
-      const known = new Set((have.data || []).map((x) => x.title.trim().toLowerCase()));
-      const fresh = (summary.action_items || []).map((a) => {
-        const iso = /^\d{4}-\d{2}-\d{2}$/.test(a.due || "");
-        return { org_id: orgId, meeting_id: meeting.id, title: a.due && !iso ? `${a.item} (due: ${a.due})` : a.item, owner_name: a.owner || null, due_date: iso ? a.due : null, source: "ai" };
-      }).filter((row) => !known.has(row.title.trim().toLowerCase()));   // compare the FINAL title, so a second click adds nothing
-      if (!fresh.length) { notify("These action items are already in Follow-ups."); return; }
-      const { error } = await supabase.from("action_items").insert(fresh);
-      if (error) throw error;
-      notify(`${fresh.length} follow-up${fresh.length > 1 ? "s" : ""} added. Find them under Follow-ups.`);
+      const n = await addActionItems(orgId, meeting.id, summary.action_items || [], "ai");   // compares the FINAL title, so a second click adds nothing
+      if (!n) { notify("These action items are already in Follow-ups."); return; }
+      notify(`${n} follow-up${n > 1 ? "s" : ""} added. Find them under Follow-ups.`);
     } catch (e) { fail(e.message); } finally { setAdding(false); }
   };
 
@@ -89,7 +82,7 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
       <Card>
         <div className="flex items-center gap-3 flex-wrap">
           <Button onClick={generate} disabled={busy}>{busy ? "Analysing the meeting…" : summary ? "↻ Regenerate" : "✨ Generate AI summary"}</Button>
-          <select className="text-sm border border-slate-200 rounded-lg px-2 py-2 bg-white" value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Summary language">
+          <select className="text-sm border border-slate-200 rounded-lg px-2 py-2 bg-white" value={language} onChange={(e) => onLanguage(e.target.value)} aria-label="Summary language">
             <option value="en">Summary in English</option>
             <option value="roman-ur">Summary in Roman Urdu</option>
           </select>

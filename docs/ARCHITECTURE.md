@@ -37,3 +37,10 @@ All of them use only the company's own records, cite their sources, and refuse t
 ## Data model (main tables)
 
 `organizations`, `memberships`, `departments`, `approval_stages`, `meetings`, `agenda_items`, `approval_decisions`, `meeting_records` (transcript, AI summary, formal minutes), `documents`, `action_items`, `invites`, `ai_usage`, `plans`, `sectors`.
+
+
+## Minutes review (schema part 5, `schema_version()` = 5)
+- `meeting_records` gains `minutes_status` (`none` / `draft` / `approved`), `minutes_source` (`ai` / `manual`), `minutes_approved_by`, `minutes_approved_by_name`, `minutes_approved_at`. The browser has **no column grant** for the status or approval fields; a trigger sets the status when the text changes, and only `review_minutes()` (SECURITY DEFINER) can approve or reopen.
+- `review_minutes(meeting, 'approve' | 'reopen', seen_at)`: approve needs an admin or the meeting's creator, and the caller passes the version they read (`seen_at`), so text edited by someone else meanwhile cannot be approved unseen. Reopen needs an admin or the approver. Every action is written to `minutes_events` (read-only for members).
+- Approved text is locked by the trigger: editing it raises an error until it is reopened.
+- Flow in the browser (`MeetingRoom.jsx`): when a recording or call ends and the last segment is transcribed, the transcript is saved and `prepareMinutes()` runs: AI summary (one AI action) then the minutes text (`minutesText`). Automatic runs are skipped for transcripts under 3 lines or 30 words and when a person has already written minutes. Nothing is approved automatically.

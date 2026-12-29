@@ -28,14 +28,15 @@ export default function Dashboard({ goTo }) {
 
   useEffect(() => {
     (async () => {
-      const [m, a, f, dec, doc] = await Promise.all([
-        supabase.from("meetings").select("id, title, scheduled_at, status").eq("org_id", org.id).limit(1000),
+      const [m, a, f, dec, doc, mins] = await Promise.all([
+        supabase.from("meetings").select("id, title, scheduled_at, status, created_by").eq("org_id", org.id).limit(1000),
         supabase.from("agenda_items").select("id, title, status, created_at, meeting_id").eq("org_id", org.id).limit(1000),
         supabase.from("action_items").select("id, title, status, due_date, owner_user_id").eq("org_id", org.id).limit(1000),
         supabase.from("approval_decisions").select("item_id, action, decided_at, stage_position").eq("org_id", org.id).limit(3000),
         supabase.from("documents").select("id", { count: "exact", head: true }).eq("org_id", org.id),
+        supabase.from("meeting_records").select("meeting_id").eq("org_id", org.id).eq("minutes_status", "draft").limit(200),   // errors (older database) just mean none
       ]);
-      setD({ meetings: m.data || [], items: a.data || [], actions: f.data || [], decisions: dec.data || [], docs: doc.count ?? 0 });
+      setD({ meetings: m.data || [], items: a.data || [], actions: f.data || [], decisions: dec.data || [], docs: doc.count ?? 0, drafts: mins.data || [] });
     })();
   }, [org.id]);
 
@@ -61,9 +62,11 @@ export default function Dashboard({ goTo }) {
   const soon = d.meetings.filter((x) => x.status === "scheduled" && new Date(x.scheduled_at) >= now && new Date(x.scheduled_at) < new Date(now.getTime() + 7 * 864e5)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
   const Row = ({ icon, text, cta, to, hot }) => (
-    <li className="flex items-center gap-3 py-2"><span aria-hidden>{icon}</span><span className="text-sm flex-1" style={{ color: hot ? "#B23A2E" : "#334155" }}>{text}</span><Button kind="soft" onClick={() => goTo(to)}>{cta}</Button></li>
+    <li className="flex items-center gap-3 py-2"><span aria-hidden>{icon}</span><span className="text-sm flex-1" style={{ color: hot ? "#B23A2E" : "#334155" }}>{text}</span><Button kind="soft" onClick={() => (Array.isArray(to) ? goTo(...to) : goTo(to))}>{cta}</Button></li>
   );
-  const nothing = !mineToApprove.length && !myTasks.length && !soon.length;
+  // minutes drafts that this person is allowed to approve (an admin, or the person who scheduled the meeting)
+  const myDrafts = d.drafts.map((r) => d.meetings.find((x) => x.id === r.meeting_id)).filter((x) => x && (isAdmin || x.created_by === me.userId));
+  const nothing = !mineToApprove.length && !myTasks.length && !soon.length && !myDrafts.length;
 
   return (
     <div className="space-y-4 mb-4">
@@ -71,6 +74,7 @@ export default function Dashboard({ goTo }) {
         {nothing ? <p className="text-sm text-slate-500">🎉 You are all caught up. Nothing is waiting for you.</p> : (
           <ul className="divide-y divide-slate-100">
             {mineToApprove.length > 0 && <Row icon="⏳" text={`${mineToApprove.length} agenda item${mineToApprove.length > 1 ? "s" : ""} waiting for your approval`} cta="Review" to="approvals" hot />}
+            {myDrafts.length > 0 && <Row icon="📝" text={myDrafts.length === 1 ? `The minutes of “${myDrafts[0].title}” are waiting for your review` : `${myDrafts.length} sets of minutes are waiting for your review`} cta={myDrafts.length === 1 ? "Review" : "Meetings"} to={myDrafts.length === 1 ? ["meeting", myDrafts[0].id] : "meetings"} hot />}
             {myTasks.length > 0 && <Row icon="✅" text={`${myTasks.length} follow-up${myTasks.length > 1 ? "s" : ""} assigned to you${myLate ? `, ${myLate} overdue` : ""}`} cta="Open" to="followups" hot={myLate > 0} />}
             {soon.length > 0 && <Row icon="📅" text={`${soon.length} meeting${soon.length > 1 ? "s" : ""} in the next 7 days, the next one is “${soon[0].title}” (${fmtDateTime(soon[0].scheduled_at)})`} cta="Meetings" to="meetings" />}
           </ul>

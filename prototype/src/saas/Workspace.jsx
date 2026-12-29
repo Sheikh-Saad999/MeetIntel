@@ -17,7 +17,7 @@ import AssistantDock from "./AssistantDock.jsx";
 import { useGuide } from "./guide.js";
 import { GuideBar, GuideDrawer, WelcomeModal } from "./GuideUI.jsx";
 
-const REQUIRED_SCHEMA = 4;   // must match schema_version() at the end of supabase/schema.sql
+const REQUIRED_SCHEMA = 5;   // must match schema_version() at the end of supabase/schema.sql
 
 const NAV = [
   ["overview", "Overview"],
