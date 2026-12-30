@@ -35,14 +35,27 @@ const NAV = [
 ];
 const PAGES = { overview: Overview, meetings: Meetings, agenda: Agenda, approvals: Approvals, ask: AskAI, followups: FollowUps, archive: Archive, decision: DecisionSupport, members: Members, billing: Billing, settings: Settings, meeting: MeetingRoom };
 
-export default function Workspace({ membership, userId, onChange, onSignOut, onOpenDemo }) {
+// A meeting has its own address: https://<app>/#/meeting/<id>. It survives login, so a link e-mailed or pasted to a colleague opens that meeting.
+const MEETING_HASH = /^#\/meeting\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const viewFromHash = () => {
+  const m = MEETING_HASH.exec(typeof window === "undefined" ? "" : window.location.hash);
+  return m ? { page: "meeting", meetingId: m[1].toLowerCase() } : { page: "overview", meetingId: null };
+};
+
+export default function Workspace({ membership, userId, onChange, onSignOut }) {
   const org = membership.organizations;
-  const [view, setView] = useState({ page: "overview", meetingId: null });
+  const [view, setView] = useState(viewFromHash);
   const leaveGuard = useRef(null);   // a page can ask "really leave?" (recording / unsaved transcript)
   const goTo = (page, meetingId = null) => {
     if (leaveGuard.current && !leaveGuard.current()) return;
     setView({ page, meetingId });
+    try { const u = new URL(window.location.href); u.hash = page === "meeting" && meetingId ? `/meeting/${meetingId}` : ""; window.history.replaceState(null, "", u.href); } catch { /* address bar not available */ }
   };
+  useEffect(() => {                                   // a pasted link while the app is already open
+    const onHash = () => { const v = viewFromHash(); if (v.page === "meeting") { if (leaveGuard.current && !leaveGuard.current()) return; setView(v); } };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [dbOutdated, setDbOutdated] = useState(false);
   const flag = (k) => { try { return localStorage.getItem(`${k}_${org.id}`) === "1"; } catch { return false; } };
   const setFlag = (k, v) => { try { v ? localStorage.setItem(`${k}_${org.id}`, "1") : localStorage.removeItem(`${k}_${org.id}`); } catch { /* private mode */ } };
@@ -137,7 +150,6 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
             </nav>
             <div className="hidden md:block px-4 py-4 space-y-2 border-t border-slate-100">
               <div className="text-[11px] text-slate-400 truncate">{membership.email} · {membership.role === "admin" ? "Admin" : "Member"}</div>
-              {org.legacy_demo && <Button kind="soft" className="w-full" onClick={onOpenDemo}>Open demo workspace</Button>}
               <Button kind="soft" className="w-full" onClick={onSignOut}>Sign out</Button>
             </div>
           </aside>
@@ -151,7 +163,6 @@ export default function Workspace({ membership, userId, onChange, onSignOut, onO
             {guide.ready && !guideOff && <GuideBar guide={guide} page={page} goTo={goTo} onOpen={() => setDrawer(true)} celebrate={celebrate} />}
             <Page goTo={goTo} meetingId={view.meetingId} key={view.meetingId || page} />
             <div className="md:hidden mt-8 flex gap-2">
-              {org.legacy_demo && <Button kind="soft" onClick={onOpenDemo}>Demo workspace</Button>}
               <Button kind="soft" onClick={onSignOut}>Sign out</Button>
             </div>
           </main>

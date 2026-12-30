@@ -36,10 +36,16 @@
 
 ## E-mail to everyone, in one click
 - **Approved minutes:** once minutes are approved, the admin or the person who scheduled the meeting presses **E-mail the approved minutes to everyone**. One message goes to every member, with the approver's name. Draft minutes can never be e-mailed.
-- **Meeting notice:** on an upcoming meeting, **✉ Notify everyone** sends the date, time, mode and chair with a link.
+- **Meeting notice:** on an upcoming meeting, **✉ E-mail invite** sends the date, time, mode and chair with a link that opens that meeting. Choose **Everyone** or **One person** (any member of your company).
 - **Invitations:** Members → *Invite people by e-mail*: paste up to 10 addresses and press **Send**. Each person gets their own one-time link; failed addresses are listed.
 - Each message can carry a short note. Replies go to the person who pressed the button. A company can send up to 200 e-mails per day.
 - **Setup (admin, once, free):** Settings → *E-mail notifications* shows the steps: a Gmail account with an App password, saved in Vercel as `GMAIL_USER` and `GMAIL_APP_PASSWORD`. *Send me a test e-mail* checks it.
+
+## Direct link to a meeting
+Every meeting has its own address. Press **🔗 Copy link** inside the meeting (or in the Meetings list) and paste it in WhatsApp or anywhere. The person logs in and lands on that meeting. Only members of your company can open it.
+
+## The first page
+A visitor first sees the MeetIntel home page: a short animated walkthrough of one meeting from start to finish, the features, and the plans. **Get started free** opens sign-up, **Log in** opens the login form. People with an invite link or a meeting link go straight to the form. The older demo screens are no longer shown; the workspace itself is the product.
 
 ## Plans and pricing
 Open **Plans and billing**. Free ($0): 3 departments, 5 members, 20 AI actions and 60 transcription minutes a month. Pro ($49 a month, about PKR 13,700; $490 a year, 2 months free): 10 departments, 25 members, 500 AI actions, 1,200 minutes. Enterprise (from $199 a month, custom quote): unlimited departments and members, custom limits, onboarding. To upgrade an admin chooses a plan, reviews the order (dollars and rupees), and confirms. **Payment is a demo**: nothing is charged and the plan switches on directly; the live product will take payment first (bank transfer or invoice, JazzCash or Easypaisa, later cards).

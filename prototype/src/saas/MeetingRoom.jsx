@@ -167,6 +167,11 @@ export default function MeetingRoom({ meetingId, goTo }) {
   if (meeting === undefined) return <p className="text-sm text-slate-400">Loading the meeting…</p>;
   if (meeting === null) return <div><button className="text-sm underline text-slate-500" onClick={() => goTo("meetings")}>← Meetings</button><p className="mt-4 text-sm text-slate-500">This meeting could not be found.</p></div>;
 
+  const copyLink = async () => {
+    const url = `${window.location.origin}/#/meeting/${meetingId}`;
+    try { await navigator.clipboard.writeText(url); notify("Link copied. Anyone in your company can open it after logging in."); }
+    catch { window.prompt("Copy this link:", url); }
+  };
   const dept = departments.find((d) => d.id === meeting.department_id)?.name;
   const canApprove = isAdmin || meeting.created_by === me.userId;
   const canReopen = isAdmin || (!!me.email && minutes.approvedBy === me.email);
@@ -189,13 +194,14 @@ export default function MeetingRoom({ meetingId, goTo }) {
         </div>
         <div className="flex gap-2 flex-wrap">
           {!approved && <Button onClick={() => setFinishOpen(!finishOpen)} disabled={flow.state === "running"}>✓ Finish meeting</Button>}
-          {canApprove && meeting.status !== "cancelled" && !isOver(meeting) && <Button kind="soft" onClick={() => setNotifyOpen(!notifyOpen)}>✉ Notify everyone</Button>}
+          {canApprove && meeting.status !== "cancelled" && !isOver(meeting) && <Button kind="soft" onClick={() => setNotifyOpen(!notifyOpen)}>✉ E-mail invite</Button>}
+          <Button kind="soft" onClick={copyLink} aria-label="Copy the link to this meeting">🔗 Copy link</Button>
           <Button kind="soft" onClick={() => goTo("ask")}>Ask AI about all meetings →</Button>
         </div>
       </div>
 
       {notifyOpen && canApprove && (
-        <div className="mb-4"><EmailBlast autoOpen orgId={org.id} kind="meeting" meetingId={meetingId} button="Notify" title="E-mail the meeting details to everyone" description="Date, time, mode and chair, with a link to open the meeting." onSent={() => setNotifyOpen(false)} /></div>
+        <div className="mb-4"><EmailBlast autoOpen orgId={org.id} kind="meeting" meetingId={meetingId} button="Notify" title="E-mail the meeting details" description="Date, time, mode and chair, with a link that opens this meeting." onSent={() => setNotifyOpen(false)} /></div>
       )}
       {finishOpen && !approved && (
         <Card title="Finish this meeting" className="mb-4">

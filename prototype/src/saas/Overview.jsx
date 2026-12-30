@@ -6,7 +6,7 @@ import { useAiUsage } from "./aiClient.js";
 import GettingStarted from "./GettingStarted.jsx";
 import Dashboard from "./Dashboard.jsx";
 
-const COMING = ["Email notifications", "Real payments", "Department-level permissions"];
+const COMING = ["Reminder e-mails", "Online payments", "Department-level permissions"];
 
 export default function Overview({ goTo }) {
   const { org, plan, departments, memberCount, stages } = useWorkspace();

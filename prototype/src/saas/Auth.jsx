@@ -9,8 +9,8 @@ const POINTS = [
   "Set up for your own sector, departments and branding",
 ];
 
-export default function Auth({ invited = false }) {
-  const [mode, setMode] = useState("signup"); // signup | login
+export default function Auth({ invited = false, initialMode = "signup", onBack }) {
+  const [mode, setMode] = useState(initialMode); // signup | login
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +55,7 @@ export default function Auth({ invited = false }) {
 
       <div className="flex items-center justify-center px-6 py-12">
         <form onSubmit={submit} className="bg-white rounded-2xl shadow-sm p-8 w-full max-w-sm">
+          {onBack && <button type="button" className="text-xs text-slate-400 mb-3" onClick={onBack}>← Back to home</button>}
           <h1 className="text-xl font-serif mb-1" style={{ color: NAVY }}>
             {mode === "signup" ? "Create your account" : "Welcome back"}
           </h1>

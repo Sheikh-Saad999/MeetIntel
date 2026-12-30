@@ -65,6 +65,11 @@ export default function Meetings({ goTo }) {
   const upcoming = visible.filter(isUpcoming);
   const past = visible.filter((m) => !isUpcoming(m)).sort((a, b) => Date.parse(b.scheduled_at) - Date.parse(a.scheduled_at));
 
+  const copyMeetingLink = async (id) => {
+    const url = `${window.location.origin}/#/meeting/${id}`;
+    try { await navigator.clipboard.writeText(url); notify("Meeting link copied."); } catch { window.prompt("Copy this link:", url); }
+  };
+
   const MeetingCard = ({ m }) => (
     <li className="py-3 flex gap-3 items-start">
       <div className="flex-1 min-w-0">
@@ -82,6 +87,7 @@ export default function Meetings({ goTo }) {
       </div>
       <div className="flex flex-col items-end gap-1.5 shrink-0">
         <Button kind="soft" onClick={() => goTo("meeting", m.id)}>Open</Button>
+        <button className="text-xs text-slate-400 hover:text-slate-600" aria-label={`Copy link to ${m.title}`} onClick={() => copyMeetingLink(m.id)}>🔗 Copy link</button>
         {m.status === "scheduled" && (isAdmin || m.created_by === me.userId) && (
           <button className="text-xs text-slate-400 hover:text-slate-600" onClick={() => cancel(m.id)}>Cancel</button>
         )}

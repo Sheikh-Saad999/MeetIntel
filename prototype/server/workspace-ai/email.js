@@ -1,5 +1,6 @@
 // One-click e-mail to everyone in the company: approved minutes, a meeting notice, or invitation links.
-//   POST /api/workspace-ai?op=email         { orgId, kind: "minutes" | "meeting" | "invites", meetingId?, note?, emails?, stage? }
+//   POST /api/workspace-ai?op=email         { orgId, kind: "minutes" | "meeting" | "invites", meetingId?, to?, note?, emails?, stage? }
+//   (for "minutes" / "meeting", `to` = one member's e-mail address; leave it out to send to every member)
 //   POST /api/workspace-ai?op=email-status  { orgId }   -> is sending set up, and how many e-mails are left today
 //
 // Who may send is decided by the DATABASE (log_email), which also keeps a log and a daily limit. Minutes and notices can only go to
@@ -92,7 +93,7 @@ export default op(async (ctx, body, res, req) => {
   if (!m) throw new HttpError(404, "That meeting could not be found.");
   let dept = "";
   if (m.department_id) dept = (await ctx.json(`/rest/v1/departments?select=name&id=eq.${m.department_id}`))?.[0]?.name || "";
-  const meetingUrl = `${link}/`;
+  const meetingUrl = `${link}/#/meeting/${body.meetingId}`;      // opens this very meeting after login
   let mail;
   if (kind === "minutes") {
     const r = (await ctx.json(`/rest/v1/meeting_records?select=minutes,minutes_status,minutes_approved_by_name,minutes_approved_at&meeting_id=eq.${body.meetingId}`))?.[0];
@@ -101,25 +102,32 @@ export default op(async (ctx, body, res, req) => {
       orgName, heading: `Minutes: ${m.title}`,
       intro: "The minutes of this meeting have been reviewed and approved. They are the official record.",
       note, rows: [["Meeting", m.title], ["Date", when(m.scheduled_at)], ["Chair", m.chair], ["Department", dept], ["Approved by", r.minutes_approved_by_name]],
-      body: String(r.minutes || "").slice(0, 20000), button: { label: "Open in MeetIntel", url: meetingUrl },
+      body: String(r.minutes || "").slice(0, 20000), button: { label: "Open the meeting", url: meetingUrl },
     });
     mail.subject = `Minutes: ${m.title}`;
   } else {
     if (m.status === "cancelled") throw new HttpError(409, "This meeting is cancelled.");
     mail = render({
       orgName, heading: m.title, intro: `${sender || "A colleague"} invites you to this meeting.`,
-      note, rows: [["Date", when(m.scheduled_at)], ["Mode", m.mode], ["Chair", m.chair], ["Department", dept]], button: { label: "Open in MeetIntel", url: meetingUrl },
+      note, rows: [["Date", when(m.scheduled_at)], ["Mode", m.mode], ["Chair", m.chair], ["Department", dept]], button: { label: "Open the meeting", url: meetingUrl },
     });
     mail.subject = `Meeting: ${m.title}`;
   }
-  const to = await memberEmails(ctx);
+  let to = await memberEmails(ctx);
+  const one = body.to ? String(body.to).trim().toLowerCase() : "";
+  if (one) {                                                         // a single person: must be a member of THIS company
+    if (!to.includes(one)) throw new HttpError(400, "That person is not a member of this company.");
+    to = [one];
+  }
   if (!to.length) throw new HttpError(400, "There is nobody to send this to.");
   if (to.length > 100) throw new HttpError(400, "This company has too many members for one message (100 at most).");
   await dbRefusal(() => ctx.rpc("log_email", { p_org: ctx.orgId, p_kind: kind, p_count: to.length, p_meeting: body.meetingId }));
   try {
-    await sendMail({ fromName: `${orgName} via MeetIntel`, to: senderAddress(), bcc: to, subject: mail.subject, html: mail.html, text: mail.text, replyTo: sender || undefined });
+    await sendMail(one
+      ? { fromName: `${orgName} via MeetIntel`, to: one, subject: mail.subject, html: mail.html, text: mail.text, replyTo: sender || undefined }
+      : { fromName: `${orgName} via MeetIntel`, to: senderAddress(), bcc: to, subject: mail.subject, html: mail.html, text: mail.text, replyTo: sender || undefined });
   } catch (e) {
     throw new HttpError(502, explainMailError(e));
   }
-  return res.status(200).json({ sent: to.length, failed: [] });
+  return res.status(200).json({ sent: to.length, failed: [], to: one || null });
 });

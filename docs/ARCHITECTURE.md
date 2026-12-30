@@ -53,3 +53,8 @@ All of them use only the company's own records, cite their sources, and refuse t
 - `POST /api/workspace-ai?op=email` (kinds `minutes`, `meeting`, `invites`, `test`) and `op=email-status`, inside the existing dispatcher (Vercel Hobby allows 12 functions). Mail goes out through Gmail SMTP (`nodemailer`), configured by `GMAIL_USER` and `GMAIL_APP_PASSWORD`; optional `APP_URL` sets the link in the mails.
 - Safety: the server uses the caller's own token. Minutes and notices go only to the company's members (one BCC message); minutes must be approved; invitations are admin-only, 10 per request, each with its own code from `create_invite`. `log_email()` (SECURITY DEFINER) decides who may send, records every send in `email_log` and refuses more than 200 recipients per company per rolling 24 hours.
 - Pricing page (`Billing.jsx`) reads limits and USD prices from the `plans` table; rupee amounts use a fixed display rate. Plan changes use `change_plan` (payment is simulated).
+
+## v28: meeting links, e-mail to one person, home page
+- Meeting address: `https://<app>/#/meeting/<id>`. `Workspace.jsx` reads it at start and on `hashchange` and keeps the address bar in step with the page. The hash survives login. E-mails link to it.
+- `op=email` accepts `to` (one e-mail) for `minutes` and `meeting`; the server accepts it only if the address belongs to a member of that company, then sends one normal message instead of the BCC group message. The same `log_email` rules apply.
+- `Landing.jsx` is the public home page (no data calls). Motion is CSS only and disabled under `prefers-reduced-motion`. `SaaSRoot.jsx` shows it before `Auth`; invite and meeting links skip it.

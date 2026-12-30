@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import App from "../App.jsx";
 import { supabase, supabaseConfigured } from "./supabase.js";
 import Auth from "./Auth.jsx";
+import Landing from "./Landing.jsx";
 import Onboarding from "./Onboarding.jsx";
 import Workspace from "./Workspace.jsx";
 import { Splash, Button } from "./ui.jsx";
@@ -58,6 +59,11 @@ function Gate() {
   const [loadError, setLoadError] = useState("");
   const [showDemo, setShowDemo] = useState(false);
   useDemoFetch(showDemo);
+  // Visitors see the landing page first. Someone with an invite link, or a link to a meeting, goes straight to the sign-in form.
+  const [entry, setEntry] = useState(() => {
+    if (sessionStorage.getItem(INVITE_KEY)) return "signup";
+    return /^#\/meeting\//.test(window.location.hash) ? "login" : null;
+  });
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -85,7 +91,10 @@ function Gate() {
   const signOut = () => supabase.auth.signOut();
 
   if (session === undefined) return <Splash>Loading…</Splash>;
-  if (!session) return <Auth invited={!!sessionStorage.getItem(INVITE_KEY)} />;
+  if (!session) {
+    if (!entry) return <Landing onStart={() => setEntry("signup")} onLogin={() => setEntry("login")} />;
+    return <Auth invited={!!sessionStorage.getItem(INVITE_KEY)} initialMode={entry} onBack={() => setEntry(null)} />;
+  }
   if (loadError) return <Splash><div className="text-center"><p className="mb-3">{loadError}</p><Button onClick={() => loadMembership(uid)}>Try again</Button></div></Splash>;
   if (membership === undefined) return <Splash>Loading your workspace…</Splash>;
   if (membership === null) return <Onboarding inviteCode={sessionStorage.getItem(INVITE_KEY) || ""} onDone={() => { sessionStorage.removeItem(INVITE_KEY); return loadMembership(uid); }} onSignOut={signOut} />;
@@ -111,7 +120,6 @@ function Gate() {
       userId={uid}
       onChange={() => loadMembership(uid)}
       onSignOut={signOut}
-      onOpenDemo={() => setShowDemo(true)}
     />
   );
 }
