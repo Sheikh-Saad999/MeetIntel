@@ -9,13 +9,14 @@ const TONE = { open: "slate", in_progress: "gold", done: "green" };
 const FILTERS = [["all", "All"], ["open", "Open"], ["in_progress", "In progress"], ["overdue", "Overdue"], ["done", "Done"], ["mine", "Mine"]];
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function FollowUps({ goTo }) {
+export default function FollowUps({ goTo, meetingId }) {
   const { org, me, isAdmin } = useWorkspace();
   const { notify, fail } = useToast();
   const [items, setItems] = useState(null);
   const [meetings, setMeetings] = useState([]);
   const [members, setMembers] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [only, setOnly] = useState(meetingId || "");        // "" = every meeting
   const [f, setF] = useState({ title: "", owner: "", due: "", meeting: "" });
   const [busy, setBusy] = useState(false);
 
@@ -37,7 +38,7 @@ export default function FollowUps({ goTo }) {
     return { total: all.length, open: all.filter((i) => i.status === "open").length, prog: all.filter((i) => i.status === "in_progress").length, done, late: all.filter(overdue).length, pct: all.length ? Math.round((done / all.length) * 100) : 0 };
   }, [items]);
   const mine = (i) => i.owner_user_id === me.userId || (i.owner_name && me.email && i.owner_name.toLowerCase() === me.email.toLowerCase());
-  const shown = (items || []).filter((i) => filter === "all" ? true : filter === "overdue" ? overdue(i) : filter === "mine" ? mine(i) : i.status === filter);
+  const shown = (items || []).filter((i) => (!only || i.meeting_id === only)).filter((i) => filter === "all" ? true : filter === "overdue" ? overdue(i) : filter === "mine" ? mine(i) : i.status === filter);
   const meetingTitle = (id) => meetings.find((m) => m.id === id)?.title;
 
   const add = async (e) => {
@@ -85,17 +86,25 @@ export default function FollowUps({ goTo }) {
           <div className="grid md:grid-cols-3 gap-x-3">
             <Field label="Owner"><input className={inputCls} list="owners" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })} placeholder="Name or pick a member" /><datalist id="owners">{members.filter((m) => m.email).map((m) => <option key={m.user_id} value={m.email} />)}</datalist></Field>
             <Field label="Due date"><input className={inputCls} type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></Field>
-            <Field label="From meeting (optional)"><select className={inputCls} value={f.meeting} onChange={(e) => setF({ ...f, meeting: e.target.value })}><option value="">None</option>{meetings.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</select></Field>
+            <Field label="From meeting (optional)"><select className={inputCls} value={f.meeting || only} onChange={(e) => setF({ ...f, meeting: e.target.value })}><option value="">None</option>{meetings.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</select></Field>
           </div>
           <Button type="submit" disabled={busy}>{busy ? "Adding…" : "Add follow-up"}</Button>
         </form>
       </Card>
 
+      <div className="flex items-center gap-2 flex-wrap mb-3">
+        <label className="text-xs text-slate-500" htmlFor="fu-meeting">Meeting</label>
+        <select id="fu-meeting" className="text-sm border rounded-lg px-2 py-1.5 bg-white max-w-xs" style={{ borderColor: "#E2E8F0" }} value={only} onChange={(e) => setOnly(e.target.value)}>
+          <option value="">All meetings</option>
+          {meetings.filter((m) => (items || []).some((i) => i.meeting_id === m.id) || m.id === only).map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+        </select>
+        {only && <button className="text-xs underline text-slate-500" onClick={() => setOnly("")}>Show all</button>}
+      </div>
       <div className="flex gap-1.5 flex-wrap mb-3">
         {FILTERS.map(([id, label]) => <button key={id} onClick={() => setFilter(id)} className="text-xs px-3 py-1.5 rounded-full" style={filter === id ? { background: NAVY, color: "#fff" } : { background: "#fff", color: "#64748B", border: "1px solid #E2E8F0" }}>{label}</button>)}
       </div>
       <Card>
-        {items === null ? <p className="text-sm text-slate-400">Loading…</p> : shown.length === 0 ? <p className="text-sm text-slate-400">{items.length ? "Nothing matches this filter." : "No follow-ups yet. Add one above, or generate an AI summary of a meeting and add its action items."}</p> : (
+        {items === null ? <p className="text-sm text-slate-400">Loading…</p> : shown.length === 0 ? <p className="text-sm text-slate-400">{items.length ? (only ? "No follow-ups for this meeting yet. They appear here when its minutes are approved, or you can add one above." : "Nothing matches this filter.") : "No follow-ups yet. Add one above, or generate an AI summary of a meeting and add its action items."}</p> : (
           <ul className="divide-y divide-slate-100">
             {shown.map((i) => (
               <li key={i.id} className="py-3 flex items-center gap-3 flex-wrap">

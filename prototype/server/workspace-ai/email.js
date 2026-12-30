@@ -89,7 +89,7 @@ export default op(async (ctx, body, res, req) => {
 
   // minutes / meeting: both go to every member of this company, in one message
   if (!isUuid(body.meetingId)) throw new HttpError(400, "A valid meeting is required.");
-  const m = (await ctx.json(`/rest/v1/meetings?select=title,scheduled_at,mode,chair,status,department_id&id=eq.${body.meetingId}`))?.[0];
+  const m = (await ctx.json(`/rest/v1/meetings?select=title,scheduled_at,chair,status,department_id&id=eq.${body.meetingId}`))?.[0];
   if (!m) throw new HttpError(404, "That meeting could not be found.");
   let dept = "";
   if (m.department_id) dept = (await ctx.json(`/rest/v1/departments?select=name&id=eq.${m.department_id}`))?.[0]?.name || "";
@@ -109,7 +109,7 @@ export default op(async (ctx, body, res, req) => {
     if (m.status === "cancelled") throw new HttpError(409, "This meeting is cancelled.");
     mail = render({
       orgName, heading: m.title, intro: `${sender || "A colleague"} invites you to this meeting.`,
-      note, rows: [["Date", when(m.scheduled_at)], ["Mode", m.mode], ["Chair", m.chair], ["Department", dept]], button: { label: "Open the meeting", url: meetingUrl },
+      note, rows: [["Date", when(m.scheduled_at)], ["Chair", m.chair], ["Department", dept]], button: { label: "Open the meeting", url: meetingUrl },
     });
     mail.subject = `Meeting: ${m.title}`;
   }

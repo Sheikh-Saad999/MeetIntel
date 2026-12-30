@@ -4,8 +4,7 @@ import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, Field, inputCls, useToast, fmtDateTime, NAVY } from "./ui.jsx";
 
-const MODES = ["Face-to-face", "Online", "Hybrid"];
-const EMPTY = { title: "", department_id: "", date: "", time: "10:00", mode: "Face-to-face", chair: "", notes: "" };
+const EMPTY = { title: "", department_id: "", date: "", time: "10:00", chair: "", notes: "" };
 
 export default function Meetings({ goTo }) {
   const { org, isAdmin, me, departments } = useWorkspace();
@@ -41,7 +40,7 @@ export default function Meetings({ goTo }) {
     setBusy(true);
     const { error } = await supabase.from("meetings").insert({
       org_id: org.id, title: f.title.trim(), department_id: f.department_id || null, scheduled_at: when.toISOString(),
-      mode: f.mode, chair: f.chair.trim() || null, notes: f.notes.trim() || null,
+      mode: "Online", chair: f.chair.trim() || null, notes: f.notes.trim() || null,
     });
     setBusy(false);
     if (error) return fail(error);
@@ -78,7 +77,6 @@ export default function Meetings({ goTo }) {
         {m.notes && <div className="text-xs text-slate-400 mt-1">{m.notes}</div>}
         <div className="flex gap-1.5 mt-1.5 flex-wrap">
           <Chip tone="brand">{deptName(m.department_id) || "Whole organization"}</Chip>
-          <Chip>{m.mode}</Chip>
           {m.status === "cancelled" && <Chip tone="red">Cancelled</Chip>}
           {mins && missingMinutes([m], mins).length > 0 && <Chip tone="red">Minutes missing</Chip>}
           {mins?.[m.id] === "approved" && <Chip tone="green">Minutes approved</Chip>}
@@ -117,14 +115,9 @@ export default function Meetings({ goTo }) {
                 <input className={inputCls} type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
               </Field>
               <Field label="Time"><input className={inputCls} type="time" required value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
-              <Field label="Mode">
-                <select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>
-                  {MODES.map((m) => <option key={m}>{m}</option>)}
-                </select>
-              </Field>
               <Field label="Chair"><input className={inputCls} value={f.chair} onChange={(e) => setF({ ...f, chair: e.target.value })} placeholder="Who will chair it" /></Field>
             </div>
-            <Field label="Notes / venue"><input className={inputCls} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+            <Field label="Notes"><input className={inputCls} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
             {problem && <p role="alert" className="text-sm mb-3" style={{ color: "#B23A2E" }}>{problem}</p>}
             <Button type="submit" disabled={busy}>{busy ? "Scheduling…" : "Schedule"}</Button>
           </form>

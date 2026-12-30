@@ -3,15 +3,9 @@ import { supabase } from "../supabase.js";
 import { callAI } from "../aiClient.js";
 import { Card, Chip, Button, useToast, NAVY } from "../ui.jsx";
 
-const MAX_BYTES = 10 * 1024 * 1024;
-const TYPES = {
-  pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv", txt: "text/plain",
-  md: "text/markdown", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
-};
+import { ACCEPT, ext, fmtSize, fileProblem, storeDocument } from "./fileUpload.js";
+
 const ICON = { pdf: "📕", docx: "📘", xlsx: "📗", csv: "📊", txt: "📄", md: "📄", png: "🖼️", jpg: "🖼️", jpeg: "🖼️" };
-const ext = (name) => String(name).toLowerCase().split(".").pop();
-const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function DocRow({ doc, busy, canDelete, onOpen, onDelete, onRetry }) {
   const [open, setOpen] = useState(false);
@@ -39,7 +33,7 @@ function UploadButton({ onFiles, label = "Add files", disabled }) {
   const ref = useRef(null);
   return (
     <>
-      <input ref={ref} type="file" multiple className="hidden" accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg" onChange={(e) => { onFiles([...e.target.files]); e.target.value = ""; }} />
+      <input ref={ref} type="file" multiple className="hidden" accept={ACCEPT} onChange={(e) => { onFiles([...e.target.files]); e.target.value = ""; }} />
       <Button kind="soft" onClick={() => ref.current?.click()} disabled={disabled}>＋ {label}</Button>
     </>
   );
@@ -75,22 +69,16 @@ export default function FilesPanel({ orgId, meeting, isAdmin, me, onChanged }) {
   };
 
   const upload = async (file, agendaItemId) => {
-    const e = ext(file.name);
-    if (!TYPES[e]) return fail(`“${file.name}”: this file type is not supported. Use PDF, Word (.docx), Excel (.xlsx), CSV, text or an image. (Old .doc and .xls files: save them as .docx / .xlsx first.)`);
-    if (file.size > MAX_BYTES) return fail(`“${file.name}” is larger than 10 MB.`);
+    const problem = fileProblem(file);
+    if (problem) return fail(problem);
     const key = `${file.name}-${Date.now()}`;
     setPending((p) => [...p, { key, name: file.name }]);
     try {
-      const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80);
-      const path = `${orgId}/${crypto.randomUUID()}-${safe}`;
-      const up = await supabase.storage.from("documents").upload(path, file, { contentType: TYPES[e], upsert: false });
-      if (up.error) throw new Error(up.error.message);
-      const ins = await supabase.from("documents").insert({ org_id: orgId, meeting_id: meeting.id, agenda_item_id: agendaItemId || null, name: file.name, mime_type: TYPES[e], size_bytes: file.size, storage_path: path }).select("id").single();
-      if (ins.error) { await supabase.storage.from("documents").remove([path]); throw new Error(ins.error.message); }
+      const id = await storeDocument({ orgId, meetingId: meeting.id, agendaItemId, file });
       setPending((p) => p.filter((x) => x.key !== key));
       await load();
       window.dispatchEvent(new Event("mi:progress"));      // the file is now attached, whether or not the AI manages to read it
-      await index(ins.data.id);
+      await index(id);
     } catch (err) {
       setPending((p) => p.filter((x) => x.key !== key));
       fail(`“${file.name}” could not be uploaded: ${err.message}`);

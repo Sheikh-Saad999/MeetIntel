@@ -186,7 +186,7 @@ export default function MeetingRoom({ meetingId, goTo }) {
           <h1 className="font-serif text-2xl" style={{ color: NAVY }}>{meeting.title}</h1>
           <div className="text-xs text-slate-500 mt-1">{fmtDateTime(meeting.scheduled_at)}{meeting.chair ? ` · Chair: ${meeting.chair}` : ""}</div>
           <div className="flex gap-1.5 mt-2 flex-wrap">
-            <Chip tone="brand">{dept || "Whole organization"}</Chip><Chip>{meeting.mode}</Chip>
+            <Chip tone="brand">{dept || "Whole organization"}</Chip>
             {meeting.status === "cancelled" && <Chip tone="red">Cancelled</Chip>}
             {approved && <Chip tone="green">Minutes approved</Chip>}
             {minutes.status === "draft" && <Chip tone="gold">Minutes awaiting review</Chip>}
@@ -195,13 +195,14 @@ export default function MeetingRoom({ meetingId, goTo }) {
         <div className="flex gap-2 flex-wrap">
           {!approved && <Button onClick={() => setFinishOpen(!finishOpen)} disabled={flow.state === "running"}>✓ Finish meeting</Button>}
           {canApprove && meeting.status !== "cancelled" && !isOver(meeting) && <Button kind="soft" onClick={() => setNotifyOpen(!notifyOpen)}>✉ E-mail invite</Button>}
+          <Button kind="soft" onClick={() => goTo("followups", meetingId)}>☑ Follow-ups</Button>
           <Button kind="soft" onClick={copyLink} aria-label="Copy the link to this meeting">🔗 Copy link</Button>
           <Button kind="soft" onClick={() => goTo("ask")}>Ask AI about all meetings →</Button>
         </div>
       </div>
 
       {notifyOpen && canApprove && (
-        <div className="mb-4"><EmailBlast autoOpen orgId={org.id} kind="meeting" meetingId={meetingId} button="Notify" title="E-mail the meeting details" description="Date, time, mode and chair, with a link that opens this meeting." onSent={() => setNotifyOpen(false)} /></div>
+        <div className="mb-4"><EmailBlast autoOpen orgId={org.id} kind="meeting" meetingId={meetingId} button="Notify" title="E-mail the meeting details" description="Date, time and chair, with a link that opens this meeting." onSent={() => setNotifyOpen(false)} /></div>
       )}
       {finishOpen && !approved && (
         <Card title="Finish this meeting" className="mb-4">

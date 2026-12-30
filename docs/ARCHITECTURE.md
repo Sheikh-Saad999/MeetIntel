@@ -58,3 +58,8 @@ All of them use only the company's own records, cite their sources, and refuse t
 - Meeting address: `https://<app>/#/meeting/<id>`. `Workspace.jsx` reads it at start and on `hashchange` and keeps the address bar in step with the page. The hash survives login. E-mails link to it.
 - `op=email` accepts `to` (one e-mail) for `minutes` and `meeting`; the server accepts it only if the address belongs to a member of that company, then sends one normal message instead of the BCC group message. The same `log_email` rules apply.
 - `Landing.jsx` is the public home page (no data calls). Motion is CSS only and disabled under `prefers-reduced-motion`. `SaaSRoot.jsx` shows it before `Auth`; invite and meeting links skip it.
+
+## v29
+- `meeting/fileUpload.js`: one place for allowed types, size limit and storing a document (storage object + `documents` row with optional `agenda_item_id`). Used by the meeting Files tab and the Agenda page; the Agenda page then calls `index-document` so the AI can answer from the file.
+- Meeting mode removed from the UI and from e-mails (column `meetings.mode` kept, new rows get `Online`).
+- Follow-ups page filters by `meeting_id`; `MeetingRoom` opens it pre-filtered via `goTo("followups", meetingId)`.
