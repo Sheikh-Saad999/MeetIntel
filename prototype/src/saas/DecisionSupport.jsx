@@ -3,6 +3,7 @@ import { supabase } from "./supabase.js";
 import { callAI, useAiUsage } from "./aiClient.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Chip, Button, Field, inputCls, useToast, UsageMeter, NAVY, GOLD } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const TONE = { approved: "green", rejected: "red", discussed: "gold", unknown: "slate" };
 
@@ -50,7 +51,7 @@ export default function DecisionSupport({ goTo }) {
         <form onSubmit={check}>
           <Field label="Proposal"><input className={inputCls} required minLength={3} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Buy a new HPLC machine for the QC lab" /></Field>
           <Field label="Details (amount, reason, department…)"><textarea className={inputCls} rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="e.g. PKR 3.5 million, replaces the old unit that fails calibration" /></Field>
-          <Button type="submit" disabled={busy || f.title.trim().length < 3}>{busy ? "Checking your records…" : "🔎 Check against our records"}</Button>
+          <Button type="submit" disabled={busy || f.title.trim().length < 3}>{busy ? "Checking your records…" : <IcoText name="search">Check against our records</IcoText>}</Button>
         </form>
         {busy && <div className="mt-4 space-y-2 animate-pulse"><div className="h-3 rounded bg-slate-100 w-10/12" /><div className="h-3 rounded bg-slate-100 w-8/12" /></div>}
       </Card>
@@ -67,11 +68,11 @@ export default function DecisionSupport({ goTo }) {
             <Card title={`Precedents on record (${out.precedents.length})`}>
               <ul className="divide-y divide-slate-100">{out.precedents.map((p, i) => (
                 <li key={i} className="py-2.5"><div className="flex items-center gap-2 flex-wrap"><Chip tone={TONE[p.outcome]}>{p.outcome}</Chip>
-                  <button className="text-sm font-medium underline decoration-dotted" style={{ color: NAVY }} onClick={() => goTo("meeting", p.type === "meeting" ? p.id : p.meetingId)}>{p.type === "meeting" ? "📅" : "📎"} {p.title}</button></div>
+                  <button className="text-sm font-medium underline decoration-dotted" style={{ color: NAVY }} onClick={() => goTo("meeting", p.type === "meeting" ? p.id : p.meetingId)}><Ico name={p.type === "meeting" ? "cal" : "clip"} size={13} className="mr-1" />{p.title}</button></div>
                   <p className="text-xs text-slate-600 mt-1">{p.note}</p></li>))}</ul>
             </Card>
           )}
-          <div className="grid md:grid-cols-2 gap-4"><List title="Conflicts to resolve" items={out.conflicts} tone="#B23A2E" icon="⚠" /><List title="Risks on record" items={out.risks} icon="•" /></div>
+          <div className="grid md:grid-cols-2 gap-4"><List title="Conflicts to resolve" items={out.conflicts} tone="#B23A2E" icon={<Ico name="alert" size={13} />} /><List title="Risks on record" items={out.risks} icon="•" /></div>
           <List title="Suggested next steps" items={out.next_steps} icon="→" />
           <Card title="Go ahead">
             {meetings.length === 0 ? <p className="text-sm text-slate-500">Schedule a meeting first, then add this proposal to its agenda.</p> : (

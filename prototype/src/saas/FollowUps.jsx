@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, Field, inputCls, useToast, NAVY, GOLD } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const NEXT = { open: "in_progress", in_progress: "done", done: "open" };
 const LABEL = { open: "Open", in_progress: "In progress", done: "Done" };
@@ -112,9 +113,9 @@ export default function FollowUps({ goTo, meetingId }) {
                 <div className="flex-1 min-w-[12rem]">
                   <div className="text-sm" style={{ color: i.status === "done" ? "#94A3B8" : NAVY, textDecoration: i.status === "done" ? "line-through" : "none" }}>{i.title}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5 flex gap-2 flex-wrap">
-                    {i.owner_name && <span>👤 {i.owner_name}</span>}
-                    {i.meeting_id && meetingTitle(i.meeting_id) && <button className="underline" onClick={() => goTo("meeting", i.meeting_id)}>📅 {meetingTitle(i.meeting_id)}</button>}
-                    {i.source === "ai" && <span>✨ from AI summary</span>}
+                    {i.owner_name && <span className="inline-flex items-center gap-1"><Ico name="user" size={12} />{i.owner_name}</span>}
+                    {i.meeting_id && meetingTitle(i.meeting_id) && <button className="underline" onClick={() => goTo("meeting", i.meeting_id)}><Ico name="cal" size={12} className="mr-1" />{meetingTitle(i.meeting_id)}</button>}
+                    {i.source === "ai" && <span className="inline-flex items-center gap-1"><Ico name="spark" size={12} />from AI summary</span>}
                   </div>
                 </div>
                 {i.due_date && <Chip tone={overdue(i) ? "red" : "slate"}>{overdue(i) ? "Overdue · " : "Due "}{i.due_date}</Chip>}

@@ -17,6 +17,7 @@ import Billing from "./Billing.jsx";
 import AssistantDock from "./AssistantDock.jsx";
 import { useGuide } from "./guide.js";
 import { GuideBar, GuideDrawer, WelcomeModal } from "./GuideUI.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const REQUIRED_SCHEMA = 8;   // must match schema_version() at the end of supabase/schema.sql
 
@@ -28,11 +29,12 @@ const NAV = [
   ["followups", "Follow-ups"],
   ["archive", "Archive"],
   ["decision", "Decision support"],
-  ["ask", "✨ Ask AI"],
+  ["ask", "Ask AI"],
   ["members", "Members"],
   ["billing", "Plans & billing"],
   ["settings", "Settings"],
 ];
+const NAV_ICON = { overview: "home", meetings: "cal", agenda: "list", approvals: "check", followups: "tasks", archive: "box", decision: "scale", ask: "spark", members: "users", billing: "card", settings: "gear" };
 const PAGES = { overview: Overview, meetings: Meetings, agenda: Agenda, approvals: Approvals, ask: AskAI, followups: FollowUps, archive: Archive, decision: DecisionSupport, members: Members, billing: Billing, settings: Settings, meeting: MeetingRoom };
 
 // A meeting has its own address: https://<app>/#/meeting/<id>. It survives login, so a link e-mailed or pasted to a colleague opens that meeting.
@@ -131,7 +133,7 @@ export default function Workspace({ membership, userId, onChange, onSignOut }) {
             </div>
             {guide.ready && (
               <button onClick={() => { if (guideOff) { setGuideOff(false); setFlag("mi_guide_off", false); } setDrawer(true); }} aria-label="Open the setup guide" className="mx-3 mb-3 text-left rounded-xl px-3 py-2.5" style={{ background: "#FFF8E5", border: "1px solid #F0E2B6" }}>
-                <div className="flex items-center justify-between text-xs font-semibold" style={{ color: NAVY }}><span>🧭 Setup guide</span><span>{guide.done}/{guide.total}</span></div>
+                <div className="flex items-center justify-between text-xs font-semibold" style={{ color: NAVY }}><span className="inline-flex items-center gap-1.5"><Ico name="compass" size={14} />Setup guide</span><span>{guide.done}/{guide.total}</span></div>
                 <div className="h-1.5 rounded-full bg-white mt-2 overflow-hidden"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${(guide.done / guide.total) * 100}%`, background: "#C9A227" }} /></div>
                 <div className="text-[11px] text-slate-500 mt-1.5 truncate">{guide.next ? `Next: ${guide.next.title}` : "All steps complete ✓"}</div>
               </button>
@@ -141,10 +143,10 @@ export default function Workspace({ membership, userId, onChange, onSignOut }) {
                 <button
                   key={id}
                   onClick={() => goTo(id)}
-                  className="text-left text-sm px-3 py-2 rounded-lg whitespace-nowrap"
+                  className="text-left text-sm px-3 py-2 rounded-lg whitespace-nowrap inline-flex items-center gap-2.5"
                   style={(page === "meeting" ? "meetings" : page) === id ? { background: NAVY, color: "#fff", fontWeight: 600 } : { color: "#475569" }}
                 >
-                  {label}
+                  <Ico name={NAV_ICON[id]} size={16} />{label}
                 </button>
               ))}
             </nav>

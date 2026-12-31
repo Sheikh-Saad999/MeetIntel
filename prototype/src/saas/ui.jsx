@@ -1,4 +1,5 @@
 import React from "react";
+import { useTilt } from "./useTilt.js";
 
 export const NAVY = "#81181C";
 export const GOLD = "#FAB717";
@@ -65,9 +66,10 @@ export function OrgAvatar({ org, size = 40 }) {
 
 export const limitText = (n) => (n == null ? "Unlimited" : String(n));
 
-export function Card({ title, children, className = "", action }) {
+export function Card({ title, children, className = "", action, tilt = false }) {
+  const t = useTilt();
   return (
-    <section className={`bg-white rounded-2xl shadow-sm p-5 ${className}`}>
+    <section className={`bg-white rounded-2xl p-5 ${tilt ? "mi-tilt" : ""} ${className}`} style={{ border: "1px solid #EADFD2", boxShadow: "0 1px 2px rgba(80,30,20,0.04)" }} {...(tilt ? t : {})}>
       {(title || action) && (
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-serif text-base" style={{ color: NAVY }}>{title}</h2>

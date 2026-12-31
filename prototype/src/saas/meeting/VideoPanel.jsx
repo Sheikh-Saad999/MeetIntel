@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Card, Button, ErrorBox, useToast, NAVY, GOLD } from "../ui.jsx";
 import { fmtClock } from "../aiClient.js";
+import { Ico, IcoText } from "../icons.jsx";
 
 function Tile({ p }) {
   const ref = useRef(null);
@@ -10,7 +11,7 @@ function Tile({ p }) {
       {p.videoTrack ? <video ref={ref} autoPlay playsInline muted={p.local} className="w-full h-full object-cover" /> : (
         <div className="w-full h-full flex items-center justify-center text-white text-xl font-semibold" style={{ background: "#475569" }}>{(p.name || "?").slice(0, 2).toUpperCase()}</div>
       )}
-      <div className="absolute bottom-1.5 left-1.5 bg-black/55 rounded-full px-2 py-0.5 text-white text-xs">{p.name}{!p.audioOn ? " 🔇" : ""}</div>
+      <div className="absolute bottom-1.5 left-1.5 bg-black/55 rounded-full px-2 py-0.5 text-white text-xs">{p.name}{!p.audioOn && <Ico name="micoff" size={12} className="ml-1" />}</div>
     </div>
   );
 }
@@ -23,7 +24,7 @@ export default function VideoPanel({ video }) {
     <div className="space-y-4">
       <Card>
         <div className="flex items-center gap-3 flex-wrap">
-          {inCall ? <Button kind="danger" onClick={video.leave}>Leave the call</Button> : <Button onClick={video.join} disabled={video.state === "connecting"}>{video.state === "connecting" ? "Connecting…" : "🎥 Start the video call"}</Button>}
+          {inCall ? <Button kind="danger" onClick={video.leave}>Leave the call</Button> : <Button onClick={video.join} disabled={video.state === "connecting"}>{video.state === "connecting" ? "Connecting…" : <IcoText name="video">Start the video call</IcoText>}</Button>}
           {inCall && <><Button kind="soft" onClick={video.toggleMic}>{video.micOn ? "Mute" : "Unmute"}</Button><Button kind="soft" onClick={video.toggleCam}>{video.camOn ? "Camera off" : "Camera on"}</Button><span className="text-xs text-red-700">● {fmtClock(video.elapsed)}</span></>}
           {video.pending > 0 && <span className="text-xs text-amber-700">Transcribing… {video.pending}</span>}
         </div>

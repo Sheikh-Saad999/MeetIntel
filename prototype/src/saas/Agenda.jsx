@@ -4,6 +4,7 @@ import { useWorkspace } from "./context.jsx";
 import { callAI } from "./aiClient.js";
 import { ACCEPT, fileProblem, fmtSize, storeDocument } from "./meeting/fileUpload.js";
 import { Card, Button, Chip, Field, inputCls, useToast, StageTracker, fmtDateTime, NAVY } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 export default function Agenda({ goTo }) {
   const { org, stages } = useWorkspace();
@@ -105,7 +106,7 @@ export default function Agenda({ goTo }) {
                 {staged.length > 0 && (
                   <ul className="mt-2 space-y-1">
                     {staged.map((file, n) => (
-                      <li key={`${file.name}-${n}`} className="flex items-center gap-2 text-xs text-slate-600">📎 {file.name} <span className="text-slate-400">{fmtSize(file.size)}</span>
+                      <li key={`${file.name}-${n}`} className="flex items-center gap-2 text-xs text-slate-600"><Ico name="clip" size={13} />{file.name} <span className="text-slate-400">{fmtSize(file.size)}</span>
                         <button type="button" className="text-slate-300 hover:text-red-700" aria-label={`Remove ${file.name}`} onClick={() => setStaged((cur) => cur.filter((_, i) => i !== n))} disabled={busy}>✕</button></li>
                     ))}
                   </ul>
@@ -129,7 +130,7 @@ export default function Agenda({ goTo }) {
                     {it.description && <div className="text-xs text-slate-500 mt-0.5">{it.description}</div>}
                     <div className="text-[11px] text-slate-400 mt-0.5">Submitted by {it.submitted_by_name || "a member"}</div>
                     {docs.filter((d) => d.agenda_item_id === it.id).map((d) => (
-                      <div key={d.id} className="flex items-center gap-2 text-xs mt-1">📎 <button className="underline" style={{ color: NAVY }} onClick={() => openDoc(d)}>{d.name}</button><span className="text-slate-400">{fmtSize(d.size_bytes || 0)}</span>{d.status === "indexed" && <Chip tone="green">Read by AI</Chip>}</div>
+                      <div key={d.id} className="flex items-center gap-2 text-xs mt-1"><Ico name="clip" size={13} /><button className="underline" style={{ color: NAVY }} onClick={() => openDoc(d)}>{d.name}</button><span className="text-slate-400">{fmtSize(d.size_bytes || 0)}</span>{d.status === "indexed" && <Chip tone="green">Read by AI</Chip>}</div>
                     ))}
                     <div className="mt-1.5"><StageTracker stages={stageNames} approved={rejectedAt(it.id) ? rejectedAt(it.id).stage_position - 1 : approvedCount(it.id)} status={it.status} /></div>
                   </li>

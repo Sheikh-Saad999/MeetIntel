@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { Button, NAVY, GOLD } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 // ---- the thin bar / banner shown above every page ----
 export function GuideBar({ guide, page, goTo, onOpen, celebrate }) {
@@ -29,7 +30,7 @@ export function GuideBar({ guide, page, goTo, onOpen, celebrate }) {
   }
   return (
     <div className="mb-4 rounded-xl px-4 py-2 flex items-center gap-3 flex-wrap text-sm" style={{ background: "#FFF8E5", color: "#6B4A42" }}>
-      <span aria-hidden>🧭</span>
+      <Ico name="compass" size={16} />
       <span className="flex-1 min-w-0">Next step ({next.n} of {guide.total}): <b>{next.title}</b></span>
       <Button onClick={() => goTo(next.page)}>{next.cta} →</Button>
       <button className="text-xs underline text-slate-500" onClick={onOpen}>All steps</button>
@@ -88,7 +89,7 @@ export function GuideDrawer({ guide, open, onClose, goTo, onHide }) {
 
 // ---- shown once, the first time someone opens a new workspace ----
 export function WelcomeModal({ orgName, guide, onStart, onSkip }) {
-  const stages = [["📅", "Plan", "Meetings, agenda and approvals"], ["🎙", "Run", "Transcript, video call and files"], ["✨", "Review", "AI summary, minutes, follow-ups, Ask AI"]];
+  const stages = [["cal", "Plan", "Meetings, agenda and approvals"], ["mic", "Run", "Transcript, video call and files"], ["spark", "Review", "AI summary, minutes, follow-ups, Ask AI"]];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" aria-hidden />
@@ -100,7 +101,7 @@ export function WelcomeModal({ orgName, guide, onStart, onSkip }) {
         </div>
         <div className="px-8 py-6">
           <div className="grid grid-cols-3 gap-3 mb-5">
-            {stages.map(([i, t, d]) => <div key={t} className="rounded-xl bg-slate-50 p-3 text-center"><div className="text-2xl" aria-hidden>{i}</div><div className="text-sm font-semibold mt-1" style={{ color: NAVY }}>{t}</div><div className="text-[11px] text-slate-500 mt-0.5">{d}</div></div>)}
+            {stages.map(([i, t, d]) => <div key={t} className="rounded-xl bg-slate-50 p-3 text-center"><div className="mx-auto w-10 h-10 rounded-xl grid place-items-center" style={{ background: "#F9E7E4", color: NAVY }}><Ico name={i} size={20} /></div><div className="text-sm font-semibold mt-1" style={{ color: NAVY }}>{t}</div><div className="text-[11px] text-slate-500 mt-0.5">{d}</div></div>)}
           </div>
           <p className="text-sm text-slate-600 mb-5">There are <b>{guide.total} short steps</b>. Each one tells you exactly where to click, and ticks itself when you finish it.</p>
           <div className="flex gap-3 flex-wrap">

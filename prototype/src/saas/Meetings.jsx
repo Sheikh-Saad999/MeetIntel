@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, Field, inputCls, useToast, fmtDateTime, NAVY } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const EMPTY = { title: "", department_id: "", date: "", time: "10:00", chair: "", notes: "" };
 
@@ -85,7 +86,7 @@ export default function Meetings({ goTo }) {
       </div>
       <div className="flex flex-col items-end gap-1.5 shrink-0">
         <Button kind="soft" onClick={() => goTo("meeting", m.id)}>Open</Button>
-        <button className="text-xs text-slate-400 hover:text-slate-600" aria-label={`Copy link to ${m.title}`} onClick={() => copyMeetingLink(m.id)}>🔗 Copy link</button>
+        <button className="text-xs text-slate-400 hover:text-slate-600" aria-label={`Copy link to ${m.title}`} onClick={() => copyMeetingLink(m.id)}><IcoText name="link" size={13}>Copy link</IcoText></button>
         {m.status === "scheduled" && (isAdmin || m.created_by === me.userId) && (
           <button className="text-xs text-slate-400 hover:text-slate-600" onClick={() => cancel(m.id)}>Cancel</button>
         )}

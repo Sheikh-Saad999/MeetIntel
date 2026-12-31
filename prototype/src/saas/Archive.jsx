@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Chip, fmtDateTime, NAVY } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const TYPES = ["Meeting", "Decision", "Document", "Follow-up"];
-const ICON = { Meeting: "📅", Decision: "⚖️", Document: "📎", "Follow-up": "✅" };
+const ICON = { Meeting: <Ico name="cal" size={15} />, Decision: <Ico name="scale" size={15} />, Document: <Ico name="clip" size={15} />, "Follow-up": <Ico name="check" size={15} /> };
 const CAP = 20000;
 
 const words = (q) => String(q || "").toLowerCase().split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
@@ -76,7 +77,7 @@ export default function Archive({ goTo }) {
       <h1 className="font-serif text-2xl mb-1" style={{ color: NAVY }}>Archive</h1>
       <p className="text-sm text-slate-500 mb-4">Your company's memory: every meeting, decision, document and follow-up, searchable. Type any words, in any order. Results are found as you type.</p>
       <Card className="mb-3">
-        <input autoFocus className="w-full text-base outline-none px-1 py-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍  Search, e.g.  budget lab equipment   /   calibration   /   supplier delay" aria-label="Search the archive" />
+        <input autoFocus className="w-full text-base outline-none px-1 py-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, e.g.  budget lab equipment   /   calibration   /   supplier delay" aria-label="Search the archive" />
       </Card>
       <div className="flex gap-1.5 flex-wrap items-center mb-3">
         {["All", ...TYPES].map((t) => <button key={t} onClick={() => setType(t)} className="text-xs px-3 py-1.5 rounded-full" style={type === t ? { background: NAVY, color: "#fff" } : { background: "#fff", color: "#64748B", border: "1px solid #E2E8F0" }}>{t}{t !== "All" ? ` (${counts[t]})` : ""}</button>)}

@@ -4,6 +4,7 @@ import { minutesText } from "../aiClient.js";
 import { saveMinutesText, reviewMinutes, parseActionItems, addActionItems } from "./minutesFlow.js";
 import EmailBlast from "../EmailBlast.jsx";
 import { Card, Button, Chip, useToast, fmtDateTime, inputCls, NAVY, GOLD } from "../ui.jsx";
+import { Ico, IcoText } from "../icons.jsx";
 
 const GREEN = "#2E7D5B";
 
@@ -131,7 +132,7 @@ export default function MinutesPanel({ orgId, meeting, lines, summary, minutes, 
 
       {!approved && !hasText && (
         <div className="flex gap-2 flex-wrap mb-3">
-          <Button onClick={() => onPrepare({ auto: false })} disabled={working}>{working ? "Preparing…" : "✨ Prepare minutes with AI"}</Button>
+          <Button onClick={() => onPrepare({ auto: false })} disabled={working}>{working ? "Preparing…" : <IcoText name="spark">Prepare minutes with AI</IcoText>}</Button>
           {summary && <Button kind="soft" onClick={fromSummary}>Start from the existing AI summary</Button>}
         </div>
       )}
@@ -177,7 +178,7 @@ export default function MinutesPanel({ orgId, meeting, lines, summary, minutes, 
       {approved && canApprove && (
         <div className="mt-5 pt-4 border-t border-slate-100">
           <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-2">Share</div>
-          <EmailBlast orgId={orgId} kind="minutes" meetingId={meeting.id} button="✉ E-mail the approved minutes to everyone" title="E-mail the approved minutes" description="Everyone in the company receives the approved minutes, with the approver's name." />
+          <EmailBlast orgId={orgId} kind="minutes" meetingId={meeting.id} button="E-mail the approved minutes to everyone" title="E-mail the approved minutes" description="Everyone in the company receives the approved minutes, with the approver's name." />
         </div>
       )}
 

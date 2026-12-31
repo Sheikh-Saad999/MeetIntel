@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { NAVY, GOLD } from "./ui.jsx";
+import HeroScene from "./HeroScene.jsx";
 
 // The public first page. Calm and professional: soft reveal on scroll, a bento grid of what the product does, and a short
 // looping walkthrough (built with HTML and CSS, no video file) that shows a meeting from start to finish.
@@ -52,8 +53,8 @@ function Nav({ onStart, onLogin, go }) {
           <button onClick={() => go("pricing")}>Pricing</button>
         </nav>
         <div className="flex-1" />
-        <button className="text-sm font-semibold px-3 py-2" style={{ color: NAVY }} onClick={onLogin}>Log in</button>
-        <button className="text-sm font-semibold px-4 py-2 rounded-lg" style={{ background: NAVY, color: "#fff" }} onClick={onStart}>Get started free</button>
+        <button className="text-sm font-semibold px-3 py-2 whitespace-nowrap" style={{ color: NAVY }} onClick={onLogin}>Log in</button>
+        <button className="text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg whitespace-nowrap" style={{ background: NAVY, color: "#fff" }} onClick={onStart}>Get started<span className="hidden sm:inline">&nbsp;free</span></button>
       </div>
     </header>
   );
@@ -204,13 +205,14 @@ const PLANS = [
 
 export default function Landing({ onStart, onLogin }) {
   const root = useReveal();
+  const heroRef = useRef(null);
   const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: prefersLessMotion() ? "auto" : "smooth", block: "start" });
   return (
     <div ref={root} style={{ background: CREAM, color: INK }}>
       <Nav onStart={onStart} onLogin={onLogin} go={go} />
 
       {/* hero */}
-      <section className="relative overflow-hidden">
+      <section ref={heroRef} className="relative overflow-hidden">
         <div aria-hidden="true" className="absolute -top-40 -right-32 w-[560px] h-[560px] rounded-full" style={{ background: "radial-gradient(circle, rgba(250,183,23,0.20), rgba(250,183,23,0) 65%)" }} />
         <div aria-hidden="true" className="absolute -bottom-52 -left-40 w-[560px] h-[560px] rounded-full" style={{ background: "radial-gradient(circle, rgba(129,24,28,0.10), rgba(129,24,28,0) 65%)" }} />
         <div className="relative max-w-6xl mx-auto px-5 pt-16 pb-20 md:pt-24 md:pb-28 grid md:grid-cols-2 gap-12 items-center">
@@ -224,17 +226,8 @@ export default function Landing({ onStart, onLogin }) {
             </div>
             <p className="mt-4 text-xs text-slate-400">No card needed. Set up your company in two minutes.</p>
           </div>
-          <div className="mi-fade-up" style={d(200)} aria-hidden="true">
-            <div className="mi-float">
-              <Win title="MeetIntel · Quarterly quality review">
-                <div className="flex gap-2 flex-wrap mb-3"><Pill>Quality department</Pill><Pill tone="green">Minutes approved</Pill></div>
-                <div className="text-sm font-semibold mb-2" style={{ color: NAVY }}>Decisions</div>
-                {["Calibration issue to be closed by the 20th", "Supplier scorecard shared with all departments", "Equipment budget sent for approval"].map((t) => (
-                  <div key={t} className="flex gap-2 text-sm py-1" style={{ color: INK }}><span style={{ color: "#2E7D5B" }}>✓</span>{t}</div>
-                ))}
-                <div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><span className="w-2 h-2 rounded-full" style={{ background: GOLD }} />3 follow-ups tracked · e-mailed to 6 members</div>
-              </Win>
-            </div>
+          <div className="mi-fade-up" style={d(200)}>
+            <HeroScene zoneRef={heroRef} />
           </div>
         </div>
       </section>

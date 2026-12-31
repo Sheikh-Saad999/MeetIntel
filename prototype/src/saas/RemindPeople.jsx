@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { callAI } from "./aiClient.js";
 import { useWorkspace } from "./context.jsx";
 import { Button, useToast } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 // Admin only: e-mails the people who still owe minutes (the person who scheduled each meeting, and admins for drafts).
 // Nothing is sent by itself in the background; an admin chooses when to nudge.
@@ -31,7 +32,7 @@ export default function RemindPeople() {
     <li className="py-2 text-sm">
       {!asking ? (
         <div className="flex items-center gap-3 flex-wrap">
-          <span aria-hidden>✉</span><span className="flex-1 text-slate-600">Remind the people who still owe minutes</span>
+          <span aria-hidden className="w-8 h-8 rounded-lg grid place-items-center shrink-0" style={{ background: "#F6EFE8", color: "#8A6D1F" }}><Ico name="mail" size={16} /></span><span className="flex-1 text-slate-600">Remind the people who still owe minutes</span>
           <Button kind="soft" onClick={() => { setAsking(true); setResult(""); }}>Send reminders</Button>
           {result && <span className="text-xs w-full" style={{ color: "#2E7D5B" }}>{result}</span>}
         </div>

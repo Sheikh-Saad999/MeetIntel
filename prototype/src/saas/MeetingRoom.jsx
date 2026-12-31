@@ -14,6 +14,7 @@ import MinutesProgress from "./meeting/MinutesProgress.jsx";
 import VideoPanel from "./meeting/VideoPanel.jsx";
 import { isOver } from "./meeting/minutesStatus.js";
 import { enoughToSummarize, saveMinutesText, toMinutes, EMPTY_MINUTES, MINUTES_COLS } from "./meeting/minutesFlow.js";
+import { Ico, IcoText } from "./icons.jsx";
 
 const TABS = [["transcript", "Transcript"], ["summary", "AI summary"], ["minutes", "Minutes"], ["files", "Files"], ["video", "Video call"]];
 
@@ -194,9 +195,9 @@ export default function MeetingRoom({ meetingId, goTo }) {
         </div>
         <div className="flex gap-2 flex-wrap">
           {!approved && <Button onClick={() => setFinishOpen(!finishOpen)} disabled={flow.state === "running"}>✓ Finish meeting</Button>}
-          {canApprove && meeting.status !== "cancelled" && !isOver(meeting) && <Button kind="soft" onClick={() => setNotifyOpen(!notifyOpen)}>✉ E-mail invite</Button>}
+          {canApprove && meeting.status !== "cancelled" && !isOver(meeting) && <Button kind="soft" onClick={() => setNotifyOpen(!notifyOpen)}><IcoText name="mail">E-mail invite</IcoText></Button>}
           <Button kind="soft" onClick={() => goTo("followups", meetingId)}>☑ Follow-ups</Button>
-          <Button kind="soft" onClick={copyLink} aria-label="Copy the link to this meeting">🔗 Copy link</Button>
+          <Button kind="soft" onClick={copyLink} aria-label="Copy the link to this meeting"><IcoText name="link">Copy link</IcoText></Button>
           <Button kind="soft" onClick={() => goTo("ask")}>Ask AI about all meetings →</Button>
         </div>
       </div>

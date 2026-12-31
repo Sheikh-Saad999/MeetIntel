@@ -4,8 +4,8 @@ import { callAI } from "../aiClient.js";
 import { Card, Chip, Button, useToast, NAVY } from "../ui.jsx";
 
 import { ACCEPT, ext, fmtSize, fileProblem, storeDocument } from "./fileUpload.js";
+import { Ico, FileIco } from "../icons.jsx";
 
-const ICON = { pdf: "📕", docx: "📘", xlsx: "📗", csv: "📊", txt: "📄", md: "📄", png: "🖼️", jpg: "🖼️", jpeg: "🖼️" };
 
 function DocRow({ doc, busy, canDelete, onOpen, onDelete, onRetry }) {
   const [open, setOpen] = useState(false);
@@ -14,7 +14,7 @@ function DocRow({ doc, busy, canDelete, onOpen, onDelete, onRetry }) {
   return (
     <li className="py-2.5">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-lg" aria-hidden>{ICON[ext(doc.name)] || "📎"}</span>
+        <FileIco ext={ext(doc.name)} size={20} />
         <button className="text-sm font-medium text-left truncate max-w-[16rem] hover:underline" style={{ color: NAVY }} onClick={onOpen} title="Download">{doc.name}</button>
         <span className="text-[11px] text-slate-400">{fmtSize(doc.size_bytes || 0)}</span>
         <Chip tone={tone}>{busy && <span className="inline-block animate-pulse">● </span>}{label}</Chip>
@@ -117,7 +117,7 @@ export default function FilesPanel({ orgId, meeting, isAdmin, me, onChanged }) {
         className="rounded-2xl border-2 border-dashed px-5 py-6 text-center transition-colors"
         style={{ borderColor: drag ? NAVY : "#E2D5C8", background: drag ? "#F9EDEE" : "#fff" }}
       >
-        <div className="text-2xl mb-1" aria-hidden>📎</div>
+        <Ico name="clip" size={24} className="mb-1" />
         <div className="text-sm font-medium" style={{ color: NAVY }}>Drop Word, Excel, PDF or other documents here</div>
         <div className="text-xs text-slate-500 mt-1 mb-3">The AI reads every file, summarizes it and remembers it, so you can ask about it later. Up to 10 MB each.</div>
         <UploadButton onFiles={(f) => uploadMany(f, null)} label="Choose files" />

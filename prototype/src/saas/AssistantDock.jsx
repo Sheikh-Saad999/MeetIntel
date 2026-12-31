@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "./context.jsx";
 import { useAsk } from "./useAsk.js";
 import { NAVY, GOLD } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const IDEAS_ALL = ["Summarize the latest meeting", "What is waiting for approval?", "Budget ke baare mein kya faisla hua?"];
 const IDEAS_ONE = ["What was decided?", "Who has action items?", "Is meeting mein kya hua?"];
@@ -21,14 +22,14 @@ export default function AssistantDock({ page, meetingId, goTo }) {
   if (!open) {
     return (
       <button onClick={() => setOpen(true)} aria-label="Open the AI assistant" className="fixed bottom-5 right-5 z-40 rounded-full shadow-lg px-5 py-3 text-sm font-semibold" style={{ background: GOLD, color: NAVY }}>
-        ✨ Ask AI
+        <IcoText name="spark">Ask AI</IcoText>
       </button>
     );
   }
   return (
     <div role="dialog" aria-label="AI assistant" className="fixed bottom-5 right-5 z-40 w-[calc(100vw-2.5rem)] sm:w-96 max-h-[75vh] bg-white rounded-2xl shadow-2xl border border-slate-100 flex flex-col">
       <div className="flex items-center gap-2 px-4 py-3 text-white rounded-t-2xl" style={{ background: NAVY }}>
-        <span className="font-semibold text-sm flex-1">✨ AI assistant <span className="font-normal opacity-70">· {scoped ? "this meeting" : "all meetings and files"}</span></span>
+        <span className="font-semibold text-sm flex-1"><IcoText name="spark">AI assistant</IcoText> <span className="font-normal opacity-70">· {scoped ? "this meeting" : "all meetings and files"}</span></span>
         <button className="text-xs opacity-80 hover:opacity-100" onClick={() => { setOpen(false); }} aria-label="Close the assistant">✕</button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-[8rem]">
@@ -44,7 +45,7 @@ export default function AssistantDock({ page, meetingId, goTo }) {
               <div className="whitespace-pre-wrap">{m.text}</div>
               {m.sources?.length > 0 && (
                 <div className="flex gap-1 flex-wrap mt-2">{m.sources.map((s) => (
-                  <button key={s.label} className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600" onClick={() => { setOpen(false); goTo("meeting", s.type === "meeting" ? s.id : s.meetingId); }}>{s.type === "meeting" ? "📅" : "📎"} {s.title}</button>
+                  <button key={s.label} className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600" onClick={() => { setOpen(false); goTo("meeting", s.type === "meeting" ? s.id : s.meetingId); }}><Ico name={s.type === "meeting" ? "cal" : "clip"} size={11} className="mr-1" />{s.title}</button>
                 ))}</div>
               )}
               {m.followups?.length > 0 && <div className="flex gap-1 flex-wrap mt-2">{m.followups.map((f) => <button key={f} onClick={() => ask(f)} className="text-[10px] px-2 py-0.5 rounded-full border border-slate-300 text-slate-500">{f}</button>)}</div>}

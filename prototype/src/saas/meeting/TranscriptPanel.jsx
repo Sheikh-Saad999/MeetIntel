@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Card, Chip, Button, ErrorBox, inputCls, NAVY } from "../ui.jsx";
 import { fmtClock, participation } from "../aiClient.js";
+import { Ico, IcoText } from "../icons.jsx";
 
 const VIEWS = [["both", "Both"], ["english", "English"], ["original", "Roman Urdu"]];
 
@@ -36,7 +37,7 @@ export default function TranscriptPanel({ lines, setLines, live, dirty, saving, 
           {recording ? (
             <Button kind="danger" onClick={live.stop}>■ Stop</Button>
           ) : (
-            <Button onClick={live.start}>🎙 Start live transcription</Button>
+            <Button onClick={live.start}><IcoText name="mic">Start live transcription</IcoText></Button>
           )}
           <div className="flex-1 min-w-[8rem] h-9 rounded-full bg-slate-100 flex items-center justify-center gap-0.5 px-3 overflow-hidden" aria-label="microphone level">
             {Array.from({ length: 32 }).map((_, i) => (

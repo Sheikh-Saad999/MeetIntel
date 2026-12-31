@@ -4,6 +4,7 @@ import { useWorkspace } from "./context.jsx";
 import { useAiUsage } from "./aiClient.js";
 import { useAsk } from "./useAsk.js";
 import { Card, Button, UsageMeter, NAVY, GOLD, fmtDateTime } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const IDEAS = [
   "Summarize the latest meeting",
@@ -72,7 +73,7 @@ export default function AskAI({ goTo }) {
                 <div className="flex gap-1.5 flex-wrap mt-3 pt-2 border-t border-slate-100">
                   {m.sources.map((s) => (
                     <button key={s.label} onClick={() => openSource(s)} className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: s.type === "meeting" ? "#F9EDEE" : "#F6EFDC", color: s.type === "meeting" ? NAVY : "#8A6D1F" }} title="Open in the meeting room">
-                      {s.type === "meeting" ? "📅" : "📎"} {s.title}
+                      <Ico name={s.type === "meeting" ? "cal" : "clip"} size={12} className="mr-1" />{s.title}
                     </button>
                   ))}
                 </div>

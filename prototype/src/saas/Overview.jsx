@@ -5,6 +5,7 @@ import { Card, Chip, Button, UsageMeter, fmtDateTime, NAVY, limitText } from "./
 import { useAiUsage } from "./aiClient.js";
 import GettingStarted from "./GettingStarted.jsx";
 import Dashboard from "./Dashboard.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 const COMING = ["Reminder e-mails", "Online payments", "Department-level permissions"];
 
@@ -61,7 +62,7 @@ export default function Overview({ goTo }) {
         <Card title="AI assistant">
           <p className="text-sm text-slate-600 mb-3">Record or paste a meeting, attach Word, Excel and PDF files, get an AI summary, and ask questions about anything in your records.</p>
           <UsageMeter usage={usage} showMinutes />
-          <div className="flex gap-2 mt-4"><Button onClick={() => goTo("ask")}>✨ Ask AI</Button><Button kind="soft" onClick={() => goTo("meetings")}>Open a meeting room</Button></div>
+          <div className="flex gap-2 mt-4"><Button onClick={() => goTo("ask")}><IcoText name="spark">Ask AI</IcoText></Button><Button kind="soft" onClick={() => goTo("meetings")}>Open a meeting room</Button></div>
         </Card>
         <Card title="On the roadmap">
           <div className="flex flex-wrap gap-2">{COMING.map((c) => <Chip key={c}>{c}</Chip>)}</div>

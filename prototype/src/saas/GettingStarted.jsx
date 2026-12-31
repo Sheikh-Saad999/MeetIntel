@@ -1,12 +1,13 @@
 import React from "react";
 import { useWorkspace } from "./context.jsx";
 import { Card, Button, NAVY, GOLD } from "./ui.jsx";
+import { Ico, IcoText } from "./icons.jsx";
 
 // Overview card: the same steps as the guide drawer, always visible on the home page.
 export default function GettingStarted({ goTo }) {
   const { guide } = useWorkspace();
   if (!guide.ready) return null;
-  if (!guide.next) return <Card className="mb-4"><p className="text-sm" style={{ color: "#2E7D5B" }}>🎉 All {guide.total} setup steps are complete. Your workspace is fully in use.</p></Card>;
+  if (!guide.next) return <Card className="mb-4"><p className="text-sm" style={{ color: "#2E7D5B" }}><Ico name="check" size={16} className="mr-1.5" />All {guide.total} setup steps are complete. Your workspace is fully in use.</p></Card>;
   return (
     <Card title="Start here" className="mb-4" action={<span className="text-xs text-slate-500">{guide.done} of {guide.total} done</span>}>
       <div className="h-2 rounded-full bg-slate-100 overflow-hidden mb-4"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${(guide.done / guide.total) * 100}%`, background: GOLD }} /></div>

@@ -5,6 +5,7 @@ import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, fmtDateTime, NAVY, GOLD } from "./ui.jsx";
 import { itemState, canDecide } from "./approvalMath.js";
 import RemindPeople from "./RemindPeople.jsx";
+import { Ico } from "./icons.jsx";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -64,7 +65,7 @@ export default function Dashboard({ goTo }) {
   const soon = d.meetings.filter((x) => x.status === "scheduled" && new Date(x.scheduled_at) >= now && new Date(x.scheduled_at) < new Date(now.getTime() + 7 * 864e5)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
   const Row = ({ icon, text, cta, to, hot }) => (
-    <li className="flex items-center gap-3 py-2"><span aria-hidden>{icon}</span><span className="text-sm flex-1" style={{ color: hot ? "#B23A2E" : "#334155" }}>{text}</span><Button kind="soft" onClick={() => (Array.isArray(to) ? goTo(...to) : goTo(to))}>{cta}</Button></li>
+    <li className="flex items-center gap-3 py-2.5"><span aria-hidden className="w-8 h-8 rounded-lg grid place-items-center shrink-0" style={{ background: hot ? "#FBE9E7" : "#F6EFE8", color: hot ? "#B23A2E" : NAVY }}><Ico name={icon} size={16} /></span><span className="text-sm flex-1" style={{ color: hot ? "#B23A2E" : "#334155" }}>{text}</span><Button kind="soft" onClick={() => (Array.isArray(to) ? goTo(...to) : goTo(to))}>{cta}</Button></li>
   );
   // minutes drafts that this person is allowed to approve (an admin, or the person who scheduled the meeting)
   const canAct = (x) => isAdmin || x.created_by === me.userId;
@@ -75,21 +76,21 @@ export default function Dashboard({ goTo }) {
   return (
     <div className="space-y-4 mb-4">
       <Card title="Needs your attention">
-        {nothing ? <p className="text-sm text-slate-500">🎉 You are all caught up. Nothing is waiting for you.</p> : (
+        {nothing ? <p className="text-sm text-slate-500"><Ico name="check" size={16} className="mr-1.5" style={{ color: "#2E7D5B" }} />You are all caught up. Nothing is waiting for you.</p> : (
           <ul className="divide-y divide-slate-100">
-            {mineToApprove.length > 0 && <Row icon="⏳" text={`${mineToApprove.length} agenda item${mineToApprove.length > 1 ? "s" : ""} waiting for your approval`} cta="Review" to="approvals" hot />}
-            {myDrafts.length > 0 && <Row icon="📝" text={myDrafts.length === 1 ? `The minutes of “${myDrafts[0].title}” are waiting for your review` : `${myDrafts.length} sets of minutes are waiting for your review`} cta={myDrafts.length === 1 ? "Review" : "Meetings"} to={myDrafts.length === 1 ? ["meeting", myDrafts[0].id] : "meetings"} hot />}
-            {noMinutes.length > 0 && <Row icon="⚠️" text={noMinutes.length === 1 ? `“${noMinutes[0].title}” has ended but no minutes were recorded` : `${noMinutes.length} meetings have ended but have no minutes yet`} cta={noMinutes.length === 1 ? "Prepare minutes" : "Meetings"} to={noMinutes.length === 1 ? ["meeting", noMinutes[0].id] : "meetings"} hot />}
+            {mineToApprove.length > 0 && <Row icon="clock" text={`${mineToApprove.length} agenda item${mineToApprove.length > 1 ? "s" : ""} waiting for your approval`} cta="Review" to="approvals" hot />}
+            {myDrafts.length > 0 && <Row icon="note" text={myDrafts.length === 1 ? `The minutes of “${myDrafts[0].title}” are waiting for your review` : `${myDrafts.length} sets of minutes are waiting for your review`} cta={myDrafts.length === 1 ? "Review" : "Meetings"} to={myDrafts.length === 1 ? ["meeting", myDrafts[0].id] : "meetings"} hot />}
+            {noMinutes.length > 0 && <Row icon="alert" text={noMinutes.length === 1 ? `“${noMinutes[0].title}” has ended but no minutes were recorded` : `${noMinutes.length} meetings have ended but have no minutes yet`} cta={noMinutes.length === 1 ? "Prepare minutes" : "Meetings"} to={noMinutes.length === 1 ? ["meeting", noMinutes[0].id] : "meetings"} hot />}
             {(noMinutes.length > 0 || myDrafts.length > 0) && <RemindPeople />}
-            {myTasks.length > 0 && <Row icon="✅" text={`${myTasks.length} follow-up${myTasks.length > 1 ? "s" : ""} assigned to you${myLate ? `, ${myLate} overdue` : ""}`} cta="Open" to="followups" hot={myLate > 0} />}
-            {soon.length > 0 && <Row icon="📅" text={`${soon.length} meeting${soon.length > 1 ? "s" : ""} in the next 7 days, the next one is “${soon[0].title}” (${fmtDateTime(soon[0].scheduled_at)})`} cta="Meetings" to="meetings" />}
+            {myTasks.length > 0 && <Row icon="check" text={`${myTasks.length} follow-up${myTasks.length > 1 ? "s" : ""} assigned to you${myLate ? `, ${myLate} overdue` : ""}`} cta="Open" to="followups" hot={myLate > 0} />}
+            {soon.length > 0 && <Row icon="cal" text={`${soon.length} meeting${soon.length > 1 ? "s" : ""} in the next 7 days, the next one is “${soon[0].title}” (${fmtDateTime(soon[0].scheduled_at)})`} cta="Meetings" to="meetings" />}
           </ul>
         )}
       </Card>
 
       <div className="grid md:grid-cols-3 gap-4">
-        <Card title="Meetings per month"><Bars rows={perMonth} /></Card>
-        <Card title="Agenda items">
+        <Card title="Meetings per month" tilt><Bars rows={perMonth} /></Card>
+        <Card title="Agenda items" tilt>
           {totalItems === 0 ? <p className="text-sm text-slate-400">No agenda items yet.</p> : (
             <>
               <div className="flex h-4 rounded-full overflow-hidden mb-3">{[["approved", "#2E7D5B"], ["pending", GOLD], ["rejected", "#C0392B"]].map(([k, c]) => items[k] ? <div key={k} style={{ width: `${(items[k] / totalItems) * 100}%`, background: c }} title={`${k}: ${items[k]}`} /> : null)}</div>
@@ -98,7 +99,7 @@ export default function Dashboard({ goTo }) {
             </>
           )}
         </Card>
-        <Card title="Follow-ups">
+        <Card title="Follow-ups" tilt>
           {d.actions.length === 0 ? <p className="text-sm text-slate-400">No follow-ups yet.</p> : (
             <>
               <div className="text-3xl font-serif" style={{ color: NAVY }}>{Math.round((done / d.actions.length) * 100)}%</div>

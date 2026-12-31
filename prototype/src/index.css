@@ -65,3 +65,31 @@ select:focus-visible {
   .mi-fade-up, .mi-in, .mi-pop, .mi-float, .mi-pulse, .mi-blink { animation: none !important; }
   .mi-lift:hover { transform: none; }
 }
+
+/* ---------- 3D hero scene on the landing page ---------- */
+.mi-scene { perspective: 1100px; }
+.mi-stage {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.18s ease-out;
+  will-change: transform;
+}
+@keyframes mi-bob {
+  0%, 100% { transform: translate3d(0, 0, var(--z, 0)) rotate(var(--r, 0deg)); }
+  50% { transform: translate3d(0, -9px, var(--z, 0)) rotate(var(--r, 0deg)); }
+}
+.mi-bob { animation: mi-bob var(--d, 6s) ease-in-out infinite; }
+@keyframes mi-wave { 0%, 100% { transform: scaleY(0.38); } 50% { transform: scaleY(1); } }
+.mi-wavebar { animation: mi-wave var(--d, 2s) ease-in-out infinite; animation-delay: var(--dl, 0s); }
+.mi-paused .mi-bob, .mi-paused .mi-wavebar { animation-play-state: paused; }
+
+/* ---------- gentle 3D lean on dashboard summary cards (set by useTilt) ---------- */
+.mi-tilt { transition: transform 0.2s ease-out, box-shadow 0.2s ease-out; will-change: transform; }
+.mi-tilt:hover { box-shadow: 0 14px 30px rgba(80, 30, 20, 0.12) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-stage { transform: none !important; transition: none; }
+  .mi-bob { animation: none !important; transform: translate3d(0, 0, 0) rotate(var(--r, 0deg)); }
+  .mi-wavebar { animation: none !important; }
+  .mi-tilt, .mi-tilt:hover { transform: none !important; }
+}

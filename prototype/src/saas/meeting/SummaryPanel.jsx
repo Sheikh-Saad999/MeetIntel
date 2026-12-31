@@ -4,8 +4,9 @@ import { callAI, participation, minutesText } from "../aiClient.js";
 import { addActionItems } from "./minutesFlow.js";
 import { useAsk } from "../useAsk.js";
 import { Card, Chip, Button, useToast, NAVY, GOLD, UsageMeter, inputCls } from "../ui.jsx";
+import { Ico, IcoText } from "../icons.jsx";
 
-const MOOD = { positive: ["😊", "green", "Positive"], neutral: ["😐", "slate", "Neutral"], mixed: ["🤔", "gold", "Mixed"], tense: ["😟", "red", "Tense"] };
+const MOOD = { positive: ["smile", "green", "Positive"], neutral: ["meh", "slate", "Neutral"], mixed: ["think", "gold", "Mixed"], tense: ["frown", "red", "Tense"] };
 
 function Section({ title, items, icon }) {
   if (!items?.length) return null;
@@ -81,7 +82,7 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
     <div className="space-y-4">
       <Card>
         <div className="flex items-center gap-3 flex-wrap">
-          <Button onClick={generate} disabled={busy}>{busy ? "Analysing the meeting…" : summary ? "↻ Regenerate" : "✨ Generate AI summary"}</Button>
+          <Button onClick={generate} disabled={busy}>{busy ? "Analysing the meeting…" : summary ? "↻ Regenerate" : <IcoText name="spark">Generate AI summary</IcoText>}</Button>
           <select className="text-sm border border-slate-200 rounded-lg px-2 py-2 bg-white" value={language} onChange={(e) => onLanguage(e.target.value)} aria-label="Summary language">
             <option value="en">Summary in English</option>
             <option value="roman-ur">Summary in Roman Urdu</option>
@@ -103,10 +104,10 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
             <div className="text-[11px] uppercase tracking-widest opacity-70 mb-1">AI summary</div>
             <p className="text-sm leading-relaxed">{summary.overview}</p>
             <div className="flex items-center gap-2 mt-3 flex-wrap">
-              <span className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,.15)" }}>{mood[0]} {mood[2]} tone</span>
+              <span className="text-xs px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,.15)" }}><Ico name={mood[0]} size={14} className="mr-1.5" />{mood[2]} tone</span>
               {summary.sentiment?.note && <span className="text-xs opacity-80">{summary.sentiment.note}</span>}
             </div>
-            {summary.language_note && <div className="text-[11px] mt-2" style={{ color: GOLD }}>🗣 {summary.language_note}</div>}
+            {summary.language_note && <div className="text-[11px] mt-2" style={{ color: GOLD }}><Ico name="speak" size={12} className="mr-1" />{summary.language_note}</div>}
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
@@ -130,7 +131,7 @@ export default function SummaryPanel({ orgId, meeting, lines, summary, onSummary
           )}
 
           <div className="grid md:grid-cols-2 gap-4">
-            <Section title="Concerns raised" items={summary.risks} icon="⚠" />
+            <Section title="Concerns raised" items={summary.risks} icon={<Ico name="alert" size={13} />} />
             <Section title="Open questions" items={summary.open_questions} icon="?" />
           </div>
         </>
