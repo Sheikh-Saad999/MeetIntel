@@ -41,6 +41,22 @@
 - Each message can carry a short note. Replies go to the person who pressed the button. A company can send up to 200 e-mails per day.
 - **Setup (admin, once, free):** Settings → *E-mail notifications* shows the steps: a Gmail account with an App password, saved in Vercel as `GMAIL_USER` and `GMAIL_APP_PASSWORD`. *Send me a test e-mail* checks it.
 
+## Agenda files and follow-ups per meeting (v29)
+- A meeting has no "mode" any more: every meeting is run online. Nothing to choose when scheduling.
+- **Agenda → Attach files:** add PDF, Word, Excel, CSV, text or image files to an agenda item before you submit it. They belong to that item and that meeting, the AI reads them, and **Ask AI** can answer from them later. The Files tab of the meeting shows them too.
+- **Follow-ups → Meeting:** pick one meeting to see only its follow-ups. In a meeting, **☑ Follow-ups** opens the list already filtered. Follow-ups are created automatically when minutes are approved (AI drafts them from the meeting) and can be edited by a person.
+
+## Reminders, removing people, forgotten passwords (v30)
+- **Reminders:** on the Overview, when meetings ended without minutes or drafts wait for approval, an admin sees **Send reminders**. One e-mail goes to each person who owes something (the person who scheduled the meeting; admins for drafts), listing their meetings with a link. Nothing is sent automatically; the admin decides when.
+- **Remove a member:** Members → **Remove** next to a person (admins only, not yourself). They lose access at once; their meetings and follow-ups stay; they can be invited again.
+- **Forgot your password:** Log in → **Forgot your password?** → enter your e-mail → open the link we send → choose a new password. (In Supabase: Authentication → URL Configuration → Site URL must be your site address.)
+- **Ask AI** now also knows follow-ups and approved minutes, so "which follow-ups are still pending?" works.
+- **If the AI is busy** (live transcription or video call), the app tries again by itself, keeps any speech it could not write down, and offers **Try again now**.
+- Department-level permissions are not built yet (roles are Admin and Member, plus the approver stage).
+
+## Look (v31)
+The first page now has a light 3D picture: meeting cards floating over a sound wave that leans as you move the mouse. On the Overview, the three summary cards lean slightly when you hover. Both stop on devices set to reduce motion, and on touch screens.
+
 ## Direct link to a meeting
 Every meeting has its own address. Press **🔗 Copy link** inside the meeting (or in the Meetings list) and paste it in WhatsApp or anywhere. The person logs in and lands on that meeting. Only members of your company can open it.
 

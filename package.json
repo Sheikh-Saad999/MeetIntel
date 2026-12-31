@@ -1,0 +1,30 @@
+{
+  "name": "omadms-test",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "exceljs": "^4.4.0",
+    "livekit-client": "^2.22.3",
+    "livekit-server-sdk": "^2.19.1",
+    "lucide-react": "^1.27.0",
+    "mammoth": "^1.13.0",
+    "nodemailer": "^11.4.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "unpdf": "^3.1.0"
+  }
+}

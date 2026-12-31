@@ -70,3 +70,9 @@ All of them use only the company's own records, cite their sources, and refuse t
 - Password reset: `supabase.auth.resetPasswordForEmail` and, on return (`type=recovery`), the `SetPassword` screen calls `updateUser`.
 - `callGemini`: each model gets only part of the time budget so a hanging model cannot use it all; a second pass retries a busy service; unknown failures say "code NNN". `ask.js` adds follow-ups and approved minutes to the context.
 - Live transcription and the video call retry busy (5xx/429) answers, keep audio that failed, and catch up automatically once a later piece succeeds.
+
+## v31 (look and feel only; no database change, schema stays at 8)
+- `HeroScene.jsx`: landing-page 3D scene made with CSS 3D transforms only (no WebGL, no library). Three cards and a badge sit at different depths over a maroon-to-gold sound wave; the stage leans toward the mouse (pointer events, `requestAnimationFrame`), animations pause when the scene is off-screen, and touch devices and `prefers-reduced-motion` get a still version.
+- `icons.jsx`: one set of line icons (`Ico`, `IcoText`, `FileIco`) replaces every emoji in the signed-in screens; the sidebar has an icon per page.
+- `useTilt.js` + `Card tilt`: a 5-degree mouse-only lean, used on the three Overview summary cards only.
+- `Card` now has a crisp 1px warm border instead of a soft shadow.
