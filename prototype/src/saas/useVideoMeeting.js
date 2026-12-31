@@ -19,6 +19,8 @@ export function useVideoMeeting({ orgId, meetingId, userName, lines, setLines, o
   const [elapsed, setElapsed] = useState(0);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(0);
+  const failedSegs = useRef([]);          // pieces of audio the AI could not transcribe yet; kept so they can be tried again
 
   const linesRef = useRef(lines); useEffect(() => { linesRef.current = lines; }, [lines]);
   const roomRef = useRef(null), ctxRef = useRef(null), timer = useRef(null), queue = useRef(Promise.resolve());
@@ -41,17 +43,28 @@ export function useVideoMeeting({ orgId, meetingId, userName, lines, setLines, o
       } catch (e) {
         last = e;
         if (e.status === 429) { await sleep(15000); continue; }
+        if ([500, 502, 503, 504].includes(e.status)) { await sleep(4000); continue; }        // the AI service was busy for a moment
         if (e instanceof TypeError) { await sleep(3000); continue; }
         throw e;
       }
     }
     throw last;
   }
-  function enqueue(seg) {
+  function enqueue(seg, retry = false) {
     setPending((p) => p + 1);
     queue.current = queue.current.then(async () => {
-      try { await transcribe(seg); } catch (e) { if (alive.current) setError(e.message); } finally { if (alive.current) setPending((p) => p - 1); }
+      try {
+        await transcribe(seg);
+        if (!retry && failedSegs.current.length) setTimeout(() => alive.current && retryFailed(true), 1500);   // the AI is answering again: catch up on what was missed
+      } catch (e) {
+        if (e.status === 402) { if (alive.current) setError(e.message); }
+        else { failedSegs.current.push(seg); if (alive.current) { setFailed(failedSegs.current.length); setError(e.message); } }
+      } finally { if (alive.current) setPending((p) => p - 1); }
     });
+  }
+  function retryFailed(quiet = false) {
+    const segs = failedSegs.current; failedSegs.current = []; setFailed(0); if (!quiet) setError("");
+    segs.forEach((sg) => enqueue(sg, true));
   }
 
   function sync(room) {
@@ -125,5 +138,5 @@ export function useVideoMeeting({ orgId, meetingId, userName, lines, setLines, o
   const toggleMic = async () => { const n = !micOn; await roomRef.current?.localParticipant.setMicrophoneEnabled(n); setMicOn(n); };
   const toggleCam = async () => { const n = !camOn; await roomRef.current?.localParticipant.setCameraEnabled(n); setCamOn(n); };
 
-  return { state, participants, micOn, camOn, elapsed, pending, error, inviteUrl, join, leave, toggleMic, toggleCam, dismissError: () => setError("") };
+  return { state, participants, micOn, camOn, elapsed, pending, error, failed, retryFailed, inviteUrl, join, leave, toggleMic, toggleCam, dismissError: () => setError("") };
 }

@@ -1038,7 +1038,7 @@ grant execute on function public.set_member_role(uuid, uuid, text) to authentica
 create table if not exists public.email_log (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
-  kind text not null check (kind in ('minutes', 'meeting', 'invites')),
+  kind text not null check (kind in ('minutes', 'meeting', 'invites', 'reminders')),
   recipients int not null check (recipients > 0),
   meeting_id uuid,
   sent_by uuid references auth.users(id) on delete set null,
@@ -1058,10 +1058,12 @@ declare v_used int; v_owner uuid;
 begin
   if auth.uid() is null then raise exception 'Please sign in again.' using errcode = '28000'; end if;
   if not public.is_member(p_org) then raise exception 'You are not a member of this company.' using errcode = '42501'; end if;
-  if p_kind not in ('minutes', 'meeting', 'invites') then raise exception 'Unknown kind of e-mail.' using errcode = 'check_violation'; end if;
+  if p_kind not in ('minutes', 'meeting', 'invites', 'reminders') then raise exception 'Unknown kind of e-mail.' using errcode = 'check_violation'; end if;
   if p_count is null or p_count < 1 or p_count > 100 then raise exception 'There is nobody to send this to.' using errcode = 'check_violation'; end if;
   if p_kind = 'invites' then
     if not public.is_admin(p_org) then raise exception 'Only an admin can e-mail invitations.' using errcode = '42501'; end if;
+  elsif p_kind = 'reminders' then
+    if not public.is_admin(p_org) then raise exception 'Only an admin can send reminders.' using errcode = '42501'; end if;
   else
     select created_by into v_owner from public.meetings where id = p_meeting and org_id = p_org;
     if not found then raise exception 'That meeting could not be found.' using errcode = 'P0002'; end if;
@@ -1081,9 +1083,32 @@ grant execute on function public.log_email(uuid, text, int, uuid) to authenticat
 
 
 -- =====================================================================
+-- PART 8: removing a member, and reminder e-mails (the log now accepts the kind 'reminders')
+-- =====================================================================
+alter table public.email_log drop constraint if exists email_log_kind_check;
+alter table public.email_log add constraint email_log_kind_check check (kind in ('minutes', 'meeting', 'invites', 'reminders'));
+
+create or replace function public.remove_member(p_org uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_role text;
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.' using errcode = '28000'; end if;
+  if not public.is_admin(p_org) then raise exception 'Only an admin can remove people.' using errcode = '42501'; end if;
+  if p_user = auth.uid() then raise exception 'You cannot remove yourself. Ask another admin to do it.' using errcode = 'check_violation'; end if;
+  perform 1 from public.memberships where org_id = p_org and role = 'admin' for update;
+  select role into v_role from public.memberships where org_id = p_org and user_id = p_user;
+  if v_role is null then raise exception 'That person is not a member of this company.' using errcode = 'P0002'; end if;
+  -- the caller is an admin and a different person, so at least one admin always remains
+  delete from public.memberships where org_id = p_org and user_id = p_user;
+end $$;
+revoke all on function public.remove_member(uuid, uuid) from public, anon;
+grant execute on function public.remove_member(uuid, uuid) to authenticated;
+
+
+-- =====================================================================
 -- Version marker: the app reads this to tell whether the latest update has been applied.
 -- Raise the number whenever a new PART is added (and the same number in src/saas/Workspace.jsx).
 -- =====================================================================
 create or replace function public.schema_version()
-returns int language sql immutable as $$ select 7 $$;
+returns int language sql immutable as $$ select 8 $$;
 grant execute on function public.schema_version() to anon, authenticated;

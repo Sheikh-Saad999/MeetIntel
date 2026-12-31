@@ -33,6 +33,7 @@ export default function VideoPanel({ video }) {
           <Button kind="soft" onClick={copy}>Copy invite link</Button>
         </div>
         <ErrorBox onDismiss={video.dismissError}>{video.error}</ErrorBox>
+        {video.failed > 0 && <div className="mt-2 text-xs text-slate-600">{video.failed} piece{video.failed > 1 ? "s" : ""} of speech could not be written down yet. <button className="underline" onClick={() => video.retryFailed()}>Try again now</button> (the app also tries again by itself).</div>}
       </Card>
       {inCall && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{video.participants.map((p) => <Tile key={p.id} p={p} />)}</div>

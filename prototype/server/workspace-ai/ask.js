@@ -53,7 +53,7 @@ export function buildContext(question, data, { focused = false } = {}) {
 
   const lines = ["=== MEETINGS (most recent first) ==="];
   for (const { m, label, rec, items, docs } of info) {
-    lines.push(`[${label}] ${m.title} | ${day(m.scheduled_at)} | ${dept(m.department_id) || "whole organization"} | ${m.mode}${m.chair ? ` | chair ${m.chair}` : ""}${m.status === "cancelled" ? " | CANCELLED" : ""}`);
+    lines.push(`[${label}] ${m.title} | ${day(m.scheduled_at)} | ${dept(m.department_id) || "whole organization"}${m.chair ? ` | chair ${m.chair}` : ""}${m.status === "cancelled" ? " | CANCELLED" : ""}`);
     const s = rec.summary;
     if (s) {
       lines.push(`  Summary: ${s.overview}`);
@@ -61,8 +61,15 @@ export function buildContext(question, data, { focused = false } = {}) {
       if (s.action_items?.length) lines.push(`  Action items: ${s.action_items.map((a) => a.item + (a.owner ? ` (${a.owner}${a.due ? `, ${a.due}` : ""})` : "")).join("; ")}`);
       if (s.risks?.length) lines.push(`  Concerns: ${s.risks.join("; ")}`);
     } else if (rec.transcript_text) lines.push("  (transcript recorded, no AI summary yet)");
+    if (rec.minutes_status === "approved" && rec.minutes) lines.push(`  Approved minutes: ${String(rec.minutes).slice(0, 1500)}`);
+    else if (rec.minutes) lines.push("  (minutes drafted, not yet approved)");
+    const fu = (data.actions || []).filter((a) => a.meeting_id === m.id);
+    if (fu.length) lines.push(`  Follow-ups: ${fu.map((a) => `${a.title} [${a.status}${a.owner_name ? `, ${a.owner_name}` : ""}${a.due_date ? `, due ${a.due_date}` : ""}]`).join("; ")}`);
     if (items.length) lines.push(`  Agenda: ${items.map((x) => `${x.title} [${x.status}]`).join("; ")}`);
   }
+
+  const loose = (data.actions || []).filter((a) => !a.meeting_id);
+  if (loose.length) lines.push(`\nFollow-ups not tied to a meeting: ${loose.map((a) => `${a.title} [${a.status}${a.owner_name ? `, ${a.owner_name}` : ""}${a.due_date ? `, due ${a.due_date}` : ""}]`).join("; ")}`);
 
   const docInfo = data.docs.map((d, i) => {
     const label = `D${i + 1}`;
@@ -95,7 +102,7 @@ const SCHEMA = {
   required: ["answer", "sources", "followups"],
 };
 
-const rules = (orgName, focused) => `You are the knowledge assistant of ${orgName}, a company that runs its meetings on a meeting-management platform. Answer the user's question using ONLY the records below (meeting summaries, agenda items with their approval status, transcript excerpts and uploaded documents).${focused ? " The user is asking about ONE meeting only." : ""}
+const rules = (orgName, focused) => `You are the knowledge assistant of ${orgName}, a company that runs its meetings on a meeting-management platform. Answer the user's question using ONLY the records below (meeting summaries, approved minutes, follow-ups with their status, agenda items with their approval status, transcript excerpts and uploaded documents).${focused ? " The user is asking about ONE meeting only." : ""}
 Rules:
 - Never invent facts, numbers, names or dates. If the records do not contain the answer, say so plainly and mention what related information you did find.
 - Cite the records you used with their labels, e.g. [M2] or [D1], inside the answer, and list every label you used in "sources".
@@ -113,21 +120,22 @@ export default op(async (ctx, body, res) => {
 
   const o = ctx.orgId;
   const scope = focus ? `&meeting_id=eq.${focus}` : "";
-  const [orgRows, meetings, departments, records, items, docs] = await Promise.all([
+  const [orgRows, meetings, departments, records, items, docs, actions] = await Promise.all([
     ctx.json(`/rest/v1/organizations?select=name&id=eq.${o}`),
-    ctx.json(focus ? `/rest/v1/meetings?select=id,title,scheduled_at,status,mode,chair,department_id&id=eq.${focus}&org_id=eq.${o}`
-                   : `/rest/v1/meetings?select=id,title,scheduled_at,status,mode,chair,department_id&org_id=eq.${o}&order=scheduled_at.desc&limit=${MAX_MEETINGS}`),
+    ctx.json(focus ? `/rest/v1/meetings?select=id,title,scheduled_at,status,chair,department_id&id=eq.${focus}&org_id=eq.${o}`
+                   : `/rest/v1/meetings?select=id,title,scheduled_at,status,chair,department_id&org_id=eq.${o}&order=scheduled_at.desc&limit=${MAX_MEETINGS}`),
     ctx.json(`/rest/v1/departments?select=id,name&org_id=eq.${o}`),
-    ctx.json(`/rest/v1/meeting_records?select=meeting_id,summary,transcript_text&org_id=eq.${o}${scope}&order=updated_at.desc&limit=50`),
+    ctx.json(`/rest/v1/meeting_records?select=meeting_id,summary,transcript_text,minutes,minutes_status&org_id=eq.${o}${scope}&order=updated_at.desc&limit=50`),
     ctx.json(`/rest/v1/agenda_items?select=id,meeting_id,title,description,status&org_id=eq.${o}${scope}&order=created_at.desc&limit=400`),
     ctx.json(`/rest/v1/documents?select=id,name,meeting_id,summary,extracted_text&org_id=eq.${o}&status=eq.indexed${scope}&order=created_at.desc&limit=40`),
+    ctx.json(`/rest/v1/action_items?select=meeting_id,title,status,owner_name,due_date&org_id=eq.${o}${scope}&order=created_at.desc&limit=300`),
   ]);
   if (focus && !meetings.length) throw new HttpError(404, "Meeting not found.");
   if (!meetings.length && !docs.length) {
     return res.status(200).json({ answer: "There is nothing on record yet. Schedule a meeting, record or paste a transcript, or upload a document, and then ask again.", sources: [], followups: [] });
   }
 
-  const { text, labels } = buildContext(question, { meetings, departments, records: new Map(records.map((r) => [r.meeting_id, r])), items, docs }, { focused: !!focus });
+  const { text, labels } = buildContext(question, { meetings, departments, records: new Map(records.map((r) => [r.meeting_id, r])), items, docs, actions }, { focused: !!focus });
 
   const history = (Array.isArray(body.history) ? body.history : []).slice(-6)
     .map((h) => `${h.role === "assistant" ? "Assistant" : "User"}: ${String(h.text || "").slice(0, 600)}`).join("\n");

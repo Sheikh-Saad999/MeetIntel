@@ -44,6 +44,7 @@ export function useLiveTranscript({ orgId, lines, setLines, onUsage }) {
       } catch (e) {
         last = e;
         if (e.status === 429) { await sleep(15000); continue; }
+        if ([500, 502, 503, 504].includes(e.status)) { await sleep(4000); continue; }      // the AI service was busy for a moment
         if (e instanceof TypeError) { await sleep(3000); continue; }   // network hiccup
         throw e;
       }
@@ -51,10 +52,13 @@ export function useLiveTranscript({ orgId, lines, setLines, onUsage }) {
     throw last;
   }
 
-  function enqueue(seg) {
+  function enqueue(seg, retry = false) {
     setPending((p) => p + 1);
     queue.current = queue.current.then(async () => {
-      try { await process(seg); }
+      try {
+        await process(seg);
+        if (!retry && failedSegs.current.length) setTimeout(() => alive.current && retryFailed(true), 1500);   // the AI is answering again: catch up on what was missed
+      }
       catch (e) {
         if (e.status === 402) { recRef.current?.stop(); clearInterval(timer.current); if (alive.current) setStatus("idle"); }
         else { failedSegs.current.push(seg); if (alive.current) setFailed(failedSegs.current.length); }
@@ -81,9 +85,9 @@ export function useLiveTranscript({ orgId, lines, setLines, onUsage }) {
     setStatus("idle");
   }
 
-  function retryFailed() {
-    const segs = failedSegs.current; failedSegs.current = []; setFailed(0); setError("");
-    segs.forEach(enqueue);
+  function retryFailed(quiet = false) {
+    const segs = failedSegs.current; failedSegs.current = []; setFailed(0); if (!quiet) setError("");
+    segs.forEach((sg) => enqueue(sg, true));
   }
 
   return { status, elapsed, level, pending, error, failed, start, stop, retryFailed, dismissError: () => setError("") };

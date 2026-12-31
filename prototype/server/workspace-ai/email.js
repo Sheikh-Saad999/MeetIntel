@@ -1,5 +1,5 @@
 // One-click e-mail to everyone in the company: approved minutes, a meeting notice, or invitation links.
-//   POST /api/workspace-ai?op=email         { orgId, kind: "minutes" | "meeting" | "invites", meetingId?, to?, note?, emails?, stage? }
+//   POST /api/workspace-ai?op=email         { orgId, kind: "minutes" | "meeting" | "invites" | "reminders" | "test", meetingId?, to?, note?, emails?, stage? }
 //   (for "minutes" / "meeting", `to` = one member's e-mail address; leave it out to send to every member)
 //   POST /api/workspace-ai?op=email-status  { orgId }   -> is sending set up, and how many e-mails are left today
 //
@@ -42,7 +42,7 @@ export const emailStatus = op(async (ctx, body, res) => {
 
 export default op(async (ctx, body, res, req) => {
   const kind = body.kind;
-  if (!["minutes", "meeting", "invites", "test"].includes(kind)) throw new HttpError(400, "Unknown kind of e-mail.");
+  if (!["minutes", "meeting", "invites", "reminders", "test"].includes(kind)) throw new HttpError(400, "Unknown kind of e-mail.");
   if (!isConfigured()) throw new HttpError(503, NOT_SET_UP);
   const note = String(body.note || "").trim().slice(0, MAX_NOTE);
   const orgName = await org(ctx);
@@ -55,6 +55,48 @@ export default op(async (ctx, body, res, req) => {
     const { html, text } = render({ orgName, heading: "E-mail is working", intro: "This is a test message from MeetIntel. Minutes, meeting notices and invitations will now reach your team in the same way.", button: { label: "Open MeetIntel", url: link } });
     try { await sendMail({ fromName: `${orgName} via MeetIntel`, to: sender, subject: "MeetIntel test e-mail", html, text }); } catch (e) { throw new HttpError(502, explainMailError(e)); }
     return res.status(200).json({ sent: 1, failed: [] });
+  }
+
+  if (kind === "reminders") {                                      // an admin nudges the people who still owe minutes (no background job: nothing is sent unless an admin asks)
+    if (ctx.role !== "admin") throw new HttpError(403, "Only an admin can send reminders.");
+    const now = Date.now(), o = ctx.orgId;
+    const enc = (ms) => encodeURIComponent(new Date(ms).toISOString());
+    const [meetings, records, people] = await Promise.all([
+      ctx.json(`/rest/v1/meetings?select=id,title,scheduled_at,created_by&org_id=eq.${o}&status=eq.scheduled&scheduled_at=gte.${enc(now - 30 * 864e5)}&scheduled_at=lt.${enc(now - 2 * 3600e3)}&order=scheduled_at.desc&limit=100`),
+      ctx.json(`/rest/v1/meeting_records?select=meeting_id,minutes_status&org_id=eq.${o}&limit=500`),
+      ctx.json(`/rest/v1/memberships?select=user_id,email,role&org_id=eq.${o}`),
+    ]);
+    const status = new Map((records || []).map((r) => [r.meeting_id, r.minutes_status]));
+    const emailOf = new Map((people || []).map((p) => [p.user_id, String(p.email || "").trim().toLowerCase()]));
+    const admins = (people || []).filter((p) => p.role === "admin").map((p) => String(p.email || "").trim().toLowerCase());
+    const me = sender.toLowerCase();
+    const todo = new Map();                                        // e-mail -> { missing: [], drafts: [] }
+    const add = (to, key, m) => { if (!EMAIL_RE.test(to) || to === me) return; if (!todo.has(to)) todo.set(to, { missing: [], drafts: [] }); todo.get(to)[key].push(m); };
+    for (const m of meetings || []) {
+      const st = status.get(m.id);
+      const owner = emailOf.get(m.created_by);
+      if (!st || st === "none") (owner ? [owner] : admins).forEach((to) => add(to, "missing", m));
+      else if (st === "draft") [...new Set([owner, ...admins].filter(Boolean))].forEach((to) => add(to, "drafts", m));
+    }
+    if (!todo.size) return res.status(200).json({ sent: 0, nothing: true });
+    const targets = [...todo.keys()].slice(0, 20);
+    await dbRefusal(() => ctx.rpc("log_email", { p_org: o, p_kind: "reminders", p_count: targets.length, p_meeting: null }));
+    const day = (iso) => String(iso || "").slice(0, 10);
+    let count = 0; const failed = [];
+    for (const to of targets) {
+      const t = todo.get(to);
+      const first = t.missing[0] || t.drafts[0];
+      const { html, text } = render({
+        orgName, heading: "Meeting minutes need your attention",
+        intro: "These meetings still need minutes. Open each one, check the AI draft, and approve it.",
+        rows: [...t.missing.map((m) => ["Minutes missing", `${m.title} (${day(m.scheduled_at)})`]), ...t.drafts.map((m) => ["Waiting for approval", `${m.title} (${day(m.scheduled_at)})`])],
+        note, button: { label: "Open the meeting", url: `${link}/#/meeting/${first.id}` },
+        footer: `An admin of ${orgName} sent this reminder from MeetIntel.`,
+      });
+      try { await sendMail({ fromName: `${orgName} via MeetIntel`, to, subject: "Reminder: meeting minutes need your attention", html, text, replyTo: sender || undefined }); count++; }
+      catch (e) { failed.push({ email: to, reason: explainMailError(e) }); }
+    }
+    return res.status(200).json({ sent: count, failed });
   }
 
   if (kind === "invites") {

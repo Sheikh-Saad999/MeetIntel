@@ -4,6 +4,7 @@ import { supabase } from "./supabase.js";
 import { useWorkspace } from "./context.jsx";
 import { Card, Button, Chip, fmtDateTime, NAVY, GOLD } from "./ui.jsx";
 import { itemState, canDecide } from "./approvalMath.js";
+import RemindPeople from "./RemindPeople.jsx";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -79,6 +80,7 @@ export default function Dashboard({ goTo }) {
             {mineToApprove.length > 0 && <Row icon="⏳" text={`${mineToApprove.length} agenda item${mineToApprove.length > 1 ? "s" : ""} waiting for your approval`} cta="Review" to="approvals" hot />}
             {myDrafts.length > 0 && <Row icon="📝" text={myDrafts.length === 1 ? `The minutes of “${myDrafts[0].title}” are waiting for your review` : `${myDrafts.length} sets of minutes are waiting for your review`} cta={myDrafts.length === 1 ? "Review" : "Meetings"} to={myDrafts.length === 1 ? ["meeting", myDrafts[0].id] : "meetings"} hot />}
             {noMinutes.length > 0 && <Row icon="⚠️" text={noMinutes.length === 1 ? `“${noMinutes[0].title}” has ended but no minutes were recorded` : `${noMinutes.length} meetings have ended but have no minutes yet`} cta={noMinutes.length === 1 ? "Prepare minutes" : "Meetings"} to={noMinutes.length === 1 ? ["meeting", noMinutes[0].id] : "meetings"} hot />}
+            {(noMinutes.length > 0 || myDrafts.length > 0) && <RemindPeople />}
             {myTasks.length > 0 && <Row icon="✅" text={`${myTasks.length} follow-up${myTasks.length > 1 ? "s" : ""} assigned to you${myLate ? `, ${myLate} overdue` : ""}`} cta="Open" to="followups" hot={myLate > 0} />}
             {soon.length > 0 && <Row icon="📅" text={`${soon.length} meeting${soon.length > 1 ? "s" : ""} in the next 7 days, the next one is “${soon[0].title}” (${fmtDateTime(soon[0].scheduled_at)})`} cta="Meetings" to="meetings" />}
           </ul>

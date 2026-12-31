@@ -48,7 +48,7 @@ export default function TranscriptPanel({ lines, setLines, live, dirty, saving, 
         <p className="text-xs text-slate-500 mt-3">Speak English, Urdu or Roman Urdu. Each line appears in Roman Urdu and English side by side, with the speakers told apart. Keep this page open while recording; text appears about a minute after each segment.</p>
         {minutesLeft != null && <p className="text-[11px] text-slate-400 mt-1">{minutesLeft} transcription minutes left this month on your plan.</p>}
         <ErrorBox onDismiss={live.dismissError}>{live.error}</ErrorBox>
-        {live.failed > 0 && <button className="text-xs underline text-slate-600" onClick={live.retryFailed}>Retry {live.failed} segment{live.failed > 1 ? "s" : ""} that failed</button>}
+        {live.failed > 0 && <button className="text-xs underline text-slate-600" onClick={() => live.retryFailed()}>Retry {live.failed} segment{live.failed > 1 ? "s" : ""} that failed</button>}
         <div className="mt-3 border-t border-slate-100 pt-3">
           <button className="text-xs underline text-slate-600" onClick={() => setPasteOpen(!pasteOpen)}>{pasteOpen ? "Hide" : "…or paste a transcript / meeting notes instead"}</button>
           {pasteOpen && (

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import App from "../App.jsx";
 import { supabase, supabaseConfigured } from "./supabase.js";
-import Auth from "./Auth.jsx";
+import Auth, { SetPassword } from "./Auth.jsx";
 import Landing from "./Landing.jsx";
 import Onboarding from "./Onboarding.jsx";
 import Workspace from "./Workspace.jsx";
@@ -18,6 +18,8 @@ export default function SaaSRoot() {
   return <Gate />;
 }
 
+// Read once, before the auth library removes the link parameters from the address bar.
+const CAME_FROM_RESET_LINK = typeof window !== "undefined" && /type=recovery/.test(`${window.location.hash}${window.location.search}`);
 const INVITE_KEY = "meetintel_invite";
 
 // The old demo screens call /api/... with plain fetch(). While they are on screen, attach the login token.
@@ -57,6 +59,7 @@ function Gate() {
   const [session, setSession] = useState(undefined); // undefined = still checking
   const [membership, setMembership] = useState(undefined); // undefined = loading, null = no company yet
   const [loadError, setLoadError] = useState("");
+  const [recovering, setRecovering] = useState(CAME_FROM_RESET_LINK);     // arrived from a "reset your password" e-mail
   const [showDemo, setShowDemo] = useState(false);
   useDemoFetch(showDemo);
   // Visitors see the landing page first. Someone with an invite link, or a link to a meeting, goes straight to the sign-in form.
@@ -67,7 +70,7 @@ function Gate() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => { if (event === "PASSWORD_RECOVERY") setRecovering(true); setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -91,6 +94,7 @@ function Gate() {
   const signOut = () => supabase.auth.signOut();
 
   if (session === undefined) return <Splash>Loading…</Splash>;
+  if (session && recovering) return <SetPassword onDone={() => setRecovering(false)} />;
   if (!session) {
     if (!entry) return <Landing onStart={() => setEntry("signup")} onLogin={() => setEntry("login")} />;
     return <Auth invited={!!sessionStorage.getItem(INVITE_KEY)} initialMode={entry} onBack={() => setEntry(null)} />;

@@ -79,6 +79,17 @@ export default function Members() {
     if (self && reloadOrg) reloadOrg();      // our own permissions changed: reload them
   };
 
+  const removeMember = async (m) => {
+    if (!window.confirm(`Remove ${m.email || "this member"} from ${org.name}? They lose access to the company straight away. Their meetings and follow-ups stay. They can be invited again later.`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("remove_member", { p_org: org.id, p_user: m.user_id });
+    setBusy(false);
+    if (error) return fail(error);
+    notify(`${m.email || "The member"} was removed.`);
+    await load();
+    reloadCore?.();
+  };
+
   return (
     <>
       <h1 className="font-serif text-2xl mb-1" style={{ color: NAVY }}>Members</h1>
@@ -103,6 +114,7 @@ export default function Members() {
                 {isAdmin && (m.role === "admin"
                   ? <Button kind="soft" onClick={() => changeRole(m, "member")} disabled={busy || admins <= 1} title={admins <= 1 ? "A company must always have at least one admin" : ""}>Remove admin</Button>
                   : <Button kind="soft" onClick={() => changeRole(m, "admin")} disabled={busy || admins >= 5} title={admins >= 5 ? "A company can have at most 5 admins" : ""}>Make admin</Button>)}
+                {isAdmin && m.user_id !== me.userId && <button className="text-xs text-slate-400 hover:text-red-700 px-1" aria-label={`Remove ${m.email || "member"} from the company`} onClick={() => removeMember(m)} disabled={busy}>Remove</button>}
               </li>
             ))}
           </ul>

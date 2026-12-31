@@ -63,3 +63,10 @@ All of them use only the company's own records, cite their sources, and refuse t
 - `meeting/fileUpload.js`: one place for allowed types, size limit and storing a document (storage object + `documents` row with optional `agenda_item_id`). Used by the meeting Files tab and the Agenda page; the Agenda page then calls `index-document` so the AI can answer from the file.
 - Meeting mode removed from the UI and from e-mails (column `meetings.mode` kept, new rows get `Online`).
 - Follow-ups page filters by `meeting_id`; `MeetingRoom` opens it pre-filtered via `goTo("followups", meetingId)`.
+
+## v30 (schema part 8, `schema_version()` = 8)
+- `remove_member(p_org, p_user)`: admin only, never yourself, deletes the membership row only (the auth account stays; the person can join another company). `email_log.kind` also allows `reminders`; `log_email` treats it as admin-only.
+- `op=email` kind `reminders`: finds this company's past meetings (2 hours to 30 days old, still scheduled) without minutes or with draft minutes, groups them per person and sends one e-mail each (max 20 people), through `log_email`. No cron job: it runs only when an admin presses the button (the server never holds a service key).
+- Password reset: `supabase.auth.resetPasswordForEmail` and, on return (`type=recovery`), the `SetPassword` screen calls `updateUser`.
+- `callGemini`: each model gets only part of the time budget so a hanging model cannot use it all; a second pass retries a busy service; unknown failures say "code NNN". `ask.js` adds follow-ups and approved minutes to the context.
+- Live transcription and the video call retry busy (5xx/429) answers, keep audio that failed, and catch up automatically once a later piece succeeds.
