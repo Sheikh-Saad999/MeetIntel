@@ -19,7 +19,7 @@ import { useGuide } from "./guide.js";
 import { GuideBar, GuideDrawer, WelcomeModal } from "./GuideUI.jsx";
 import { Ico, IcoText } from "./icons.jsx";
 
-const REQUIRED_SCHEMA = 8;   // must match schema_version() at the end of supabase/schema.sql
+const REQUIRED_SCHEMA = 9;   // must match schema_version() at the end of supabase/schema.sql
 
 const NAV = [
   ["overview", "Overview"],

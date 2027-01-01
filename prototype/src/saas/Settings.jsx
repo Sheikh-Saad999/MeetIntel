@@ -42,6 +42,12 @@ export default function Settings({ goTo }) {
   const [profile, setProfile] = useState(blank);
   const pDirty = JSON.stringify(profile) !== JSON.stringify(blank) || profile.name !== org.name;
 
+  // ----- sector (admin only; changes the label, not the departments or the approval chain) -----
+  const [sectors, setSectors] = useState([]);
+  const [sectorPick, setSectorPick] = useState(org.sector_id);
+  useEffect(() => { supabase.from("sectors").select("id, name").order("sort_order").then((r) => setSectors(r.data || [])); }, []);
+  useEffect(() => setSectorPick(org.sector_id), [org.sector_id]);
+
   const run = async (fn, ok) => {
     setBusy(true);
     try { await fn(); if (ok) notify(ok); } catch (e) { fail(e); } finally { setBusy(false); }
@@ -66,6 +72,12 @@ export default function Settings({ goTo }) {
     if (error) throw error;
     await reloadOrg();
   }, "Company profile saved.");
+
+  const saveSector = () => {
+    const name = sectors.find((x) => x.id === sectorPick)?.name || "this sector";
+    if (!window.confirm(`Change your sector to ${name}? Your departments, approval chain and meetings stay exactly as they are.`)) return;
+    run(async () => { await rpc("change_sector", { p_org: org.id, p_sector_id: sectorPick }); await reloadCore(); await reloadOrg(); }, "Sector changed.");
+  };
 
   const changeLogo = (file) => run(async () => {
     const problem = checkLogo(file);
@@ -163,6 +175,15 @@ export default function Settings({ goTo }) {
             <Field label="Phone"><input className={inputCls} value={profile.phone} disabled={!isAdmin} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></Field>
           </div>
           <Field label="Address"><input className={inputCls} value={profile.address} disabled={!isAdmin} onChange={(e) => setProfile({ ...profile, address: e.target.value })} /></Field>
+          <Field label="Sector" hint={isAdmin ? "Only admins can change this. Your departments and approval chain stay as they are." : undefined}>
+            <div className="flex gap-2">
+              <select className={inputCls} value={sectorPick} disabled={!isAdmin} aria-label="Sector" onChange={(e) => setSectorPick(e.target.value)}>
+                {sectors.length === 0 && <option value={org.sector_id}>{org.sector_id}</option>}
+                {sectors.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+              {isAdmin && <Button kind="soft" onClick={saveSector} disabled={busy || sectorPick === org.sector_id}>Change sector</Button>}
+            </div>
+          </Field>
           <Field label="About"><textarea className={inputCls} rows={2} value={profile.description} disabled={!isAdmin} onChange={(e) => setProfile({ ...profile, description: e.target.value })} /></Field>
           {isAdmin && (
             <div className="flex flex-wrap items-center gap-3">
