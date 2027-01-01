@@ -76,3 +76,7 @@ All of them use only the company's own records, cite their sources, and refuse t
 - `icons.jsx`: one set of line icons (`Ico`, `IcoText`, `FileIco`) replaces every emoji in the signed-in screens; the sidebar has an icon per page.
 - `useTilt.js` + `Card tilt`: a 5-degree mouse-only lean, used on the three Overview summary cards only.
 - `Card` now has a crisp 1px warm border instead of a soft shadow.
+
+## v32 (schema part 9, `schema_version()` = 9)
+- `change_sector(p_org, p_sector_id)`: admin only, the sector must exist, and only `organizations.sector_id` changes (departments, approval chain, meetings and minutes are untouched). The app cannot update `sector_id` directly; it only goes through this function.
+- Settings, Company profile card: a Sector dropdown with a **Change sector** button (admins). Members see the sector but cannot change it.

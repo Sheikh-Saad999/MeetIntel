@@ -54,6 +54,9 @@
 - **If the AI is busy** (live transcription or video call), the app tries again by itself, keeps any speech it could not write down, and offers **Try again now**.
 - Department-level permissions are not built yet (roles are Admin and Member, plus the approver stage).
 
+## Changing the sector (v32)
+Settings → Company profile → **Sector** → pick a sector → **Change sector** (admins only). Only the label changes; your departments, approval chain and meetings stay as they are.
+
 ## Look (v31)
 The first page now has a light 3D picture: meeting cards floating over a sound wave that leans as you move the mouse. On the Overview, the three summary cards lean slightly when you hover. Both stop on devices set to reduce motion, and on touch screens.
 
